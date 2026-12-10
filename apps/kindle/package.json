@@ -1,0 +1,6 @@
+{
+  "name": "@obg/kindle",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "check": "sh -n dashboard.sh" }
+}

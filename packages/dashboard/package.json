@@ -1,0 +1,13 @@
+{
+  "name": "@obg/dashboard",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": "./src/config.ts",
+    "./telemetry": "./src/telemetry.ts",
+    "./slides": "./src/slides.tsx"
+  },
+  "peerDependencies": { "react": "^19.0.0" },
+  "devDependencies": { "@types/react": "^19.0.0" }
+}
