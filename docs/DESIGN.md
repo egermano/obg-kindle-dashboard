@@ -32,4 +32,4 @@ This project adapts its video-frame composition to the Kindle Touch's landscape
 Inspect the actual `/api/slides/{id}` PNGs, not only the browser frame.
 Check long labels, rightmost shadows, the last item and the footer for collisions.
 Recheck all four slides after changing typefaces: equal font sizes do not imply equal widths.
-Font licenses are stored in `apps/web/assets/fonts/`.
+Font licenses are stored in `apps/web/public/fonts/`.
