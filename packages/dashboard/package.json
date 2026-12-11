@@ -12,7 +12,8 @@
     "./types": "./src/domain/types.ts",
     "./playlist": "./src/playlist.ts",
     "./fixtures": "./src/fixtures/mock.ts",
-    "./catalog": "./src/domain/slide-catalog.ts"
+    "./catalog": "./src/domain/slide-catalog.ts",
+    "./open-meteo": "./src/providers/open-meteo.ts"
   },
   "peerDependencies": { "react": "^19.0.0" },
   "devDependencies": { "@types/react": "^19.0.0" }

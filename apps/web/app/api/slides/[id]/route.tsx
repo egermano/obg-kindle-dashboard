@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { repository } from "../../../../lib/repository";
 import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/access";
+import { currentWeather, WeatherProviderError } from "../../../../lib/weather";
 
 const fonts = Promise.all([
   readFile(join(process.cwd(), "public/fonts/Inter-Black.ttf")),
@@ -27,7 +28,18 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const slide = playlist.find((slide) => slide.id === id);
   if (!slide) return Response.json({ error: "Unknown slide" }, { status: 404, headers: privateHeaders });
   const [display, body, labels] = await fonts;
-  return new ImageResponse(<Slide id={slide.id} servers={servers} playlist={playlist} now={new Date(mock.updatedAt)} />, {
+  const data = { ...mock, servers };
+  if (slide.kind === "weather") {
+    try {
+      const weather = await currentWeather();
+      if (weather.source === "open-meteo") data.weather = weather;
+    } catch (error) {
+      if (!(error instanceof WeatherProviderError)) throw error;
+      console.warn("Weather unavailable; rendering fixture weather");
+    }
+  }
+  const now = slide.kind === "weather" ? new Date() : new Date(mock.updatedAt);
+  return new ImageResponse(<Slide id={slide.id} data={data} servers={servers} playlist={playlist} now={now} />, {
     width: dashboard.width,
     height: dashboard.height,
     fonts: [
@@ -35,6 +47,6 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       { name: "OBG", data: body, weight: 700, style: "normal" },
       { name: "Space Grotesk", data: labels, weight: 600, style: "normal" },
     ],
-    headers: { ...privateHeaders, "X-Dashboard-Mode": slide.serverId && servers.some((server) => server.serverId === slide.serverId && server.source === "telemetry") ? "telemetry" : "mock" },
+    headers: { ...privateHeaders, "X-Dashboard-Mode": slide.kind === "weather" && data.weather.source === "open-meteo" ? "open-meteo" : slide.serverId && servers.some((server) => server.serverId === slide.serverId && server.source === "telemetry") ? "telemetry" : "mock" },
   });
 }
