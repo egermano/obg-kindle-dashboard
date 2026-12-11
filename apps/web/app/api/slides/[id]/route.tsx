@@ -7,9 +7,9 @@ import { repository } from "../../../../lib/repository";
 import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/access";
 
 const fonts = Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/Inter-Black.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/NotoSans-Bold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/SpaceGrotesk-SemiBold.ttf")),
+  readFile(join(process.cwd(), "public/fonts/Inter-Black.ttf")),
+  readFile(join(process.cwd(), "public/fonts/NotoSans-Bold.ttf")),
+  readFile(join(process.cwd(), "public/fonts/SpaceGrotesk-SemiBold.ttf")),
 ]);
 
 export const runtime = "nodejs";
