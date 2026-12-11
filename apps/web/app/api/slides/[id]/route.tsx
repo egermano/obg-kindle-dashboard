@@ -4,7 +4,7 @@ import { Slide } from "@obg/dashboard/slides";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { repository } from "../../../../lib/repository";
-import { authorizeRead, dashboardId, privateHeaders } from "../../../../lib/access";
+import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/access";
 
 const fonts = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/Inter-Black.ttf")),
@@ -14,13 +14,12 @@ const fonts = Promise.all([
 
 export const runtime = "nodejs";
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const denied = authorizeRead(request);
+  const denied = authorizeApi(request);
   if (denied) return denied;
   const { id } = await context.params;
   let servers;
   try {
     servers = await repository().list(dashboardId());
-    if (!process.env.DASHBOARD_READ_TOKEN && servers.some((server) => server.source === "telemetry")) throw new Error("Private data requires authentication");
   } catch {
     return Response.json({ error: "Slides temporarily unavailable" }, { status: 503, headers: privateHeaders });
   }

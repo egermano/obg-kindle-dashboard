@@ -13,7 +13,14 @@ export interface TelemetryRepository {
 
 // Local filesystem adapter only. An Azion SQL adapter must implement this interface.
 export class JsonTelemetryRepository implements TelemetryRepository {
-  constructor(private file: string, private seed: boolean, private seedDashboard: string) {}
+  private file: string;
+  private seed: boolean;
+  private seedDashboard: string;
+  constructor(file: string, seed: boolean, seedDashboard: string) {
+    this.file = file;
+    this.seed = seed;
+    this.seedDashboard = seedDashboard;
+  }
 
   private async read(): Promise<State> {
     try {
@@ -69,8 +76,8 @@ export class JsonTelemetryRepository implements TelemetryRepository {
 
 export function repository(): TelemetryRepository {
   return new JsonTelemetryRepository(
-    resolve(process.env.TELEMETRY_STORE_PATH ?? ".data/telemetry.json"),
-    process.env.MOCK_SEED !== "false",
-    process.env.DASHBOARD_ID ?? "default",
+    resolve(/* turbopackIgnore: true */ process.env.OBG_KD_TELEMETRY_STORE_PATH ?? ".data/telemetry.json"),
+    process.env.OBG_KD_MOCK_SEED !== "false",
+    process.env.OBG_KD_DASHBOARD_ID ?? "default",
   );
 }

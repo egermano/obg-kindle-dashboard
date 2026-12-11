@@ -1,11 +1,11 @@
 import { validateTelemetry, ValidationError } from "@obg/dashboard/telemetry";
-import { authorizeWrite, dashboardId, privateHeaders } from "../../../lib/access";
+import { authorizeApi, dashboardId, privateHeaders } from "../../../lib/access";
 import { repository } from "../../../lib/repository";
 
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  const access = authorizeWrite(request);
-  if (access.error) return access.error;
+  const denied = authorizeApi(request);
+  if (denied) return denied;
   if (!request.headers.get("content-type")?.includes("application/json")) return Response.json({ error: "Expected application/json" }, { status: 415, headers: privateHeaders });
   const limit = 64 * 1024;
   const reader = request.body?.getReader();
@@ -24,7 +24,6 @@ export async function POST(request: Request) {
       chunks.push(value);
     }
     const sample = validateTelemetry(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-    if (access.serverId && access.serverId !== sample.serverId) return Response.json({ error: "Sender cannot write this serverId" }, { status: 403, headers: privateHeaders });
     const result = await repository().upsert(dashboardId(), sample);
     return Response.json({ serverId: sample.serverId, result }, { status: result === "created" ? 201 : 200, headers: privateHeaders });
   } catch (error) {

@@ -1,14 +1,13 @@
 import { getManifest } from "@obg/dashboard";
 import { repository } from "../../../lib/repository";
-import { authorizeRead, dashboardId, privateHeaders } from "../../../lib/access";
+import { authorizeApi, dashboardId, privateHeaders } from "../../../lib/access";
 
 export const runtime = "nodejs";
 export async function GET(request: Request) {
-  const denied = authorizeRead(request);
+  const denied = authorizeApi(request);
   if (denied) return denied;
   try {
     const servers = await repository().list(dashboardId());
-    if (!process.env.DASHBOARD_READ_TOKEN && servers.some((server) => server.source === "telemetry")) throw new Error("Private data requires authentication");
     const manifest = getManifest(servers);
     if (new URL(request.url).searchParams.get("format") === "tsv") {
       const text = [
