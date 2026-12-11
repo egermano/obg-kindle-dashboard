@@ -1,4 +1,4 @@
-import type { Disk, Server } from "./config.ts";
+import type { Disk, Server } from "./domain/types.ts";
 
 export type Telemetry = {
   serverId: string; name: string; role: string; sampledAt: string; cpu: number;

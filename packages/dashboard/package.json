@@ -6,7 +6,13 @@
   "exports": {
     ".": "./src/config.ts",
     "./telemetry": "./src/telemetry.ts",
-    "./slides": "./src/slides.tsx"
+    "./slides": "./src/slides.tsx",
+    "./components": "./src/components/index.ts",
+    "./theme": "./src/theme.ts",
+    "./types": "./src/domain/types.ts",
+    "./playlist": "./src/playlist.ts",
+    "./fixtures": "./src/fixtures/mock.ts",
+    "./catalog": "./src/domain/slide-catalog.ts"
   },
   "peerDependencies": { "react": "^19.0.0" },
   "devDependencies": { "@types/react": "^19.0.0" }

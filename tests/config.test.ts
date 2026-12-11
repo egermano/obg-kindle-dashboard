@@ -13,6 +13,12 @@ test("playlist has unique slides with positive durations", () => {
   }
 });
 
+test("server slides last 30 seconds; remaining slides last 60", () => {
+  for (const slide of dashboard.playlist) {
+    assert.equal(slide.durationSeconds, slide.kind === "servers" || slide.kind === "disks" ? 30 : 60);
+  }
+});
+
 test("every host overview is immediately followed by its disks", () => {
   for (const server of mock.servers) {
     const index = dashboard.playlist.findIndex((slide) => "serverName" in slide && slide.serverName === server.name && slide.kind === "servers");
