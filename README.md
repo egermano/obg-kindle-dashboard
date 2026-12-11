@@ -5,6 +5,10 @@ The server renders images; the Kindle displays them. No browser or JavaScript ru
 
 **Status: local dynamic-telemetry prototype. Not deployed, not installed on a Kindle, not production-ready.**
 
+![Kindle mockup cycling through the dashboard slides](docs/assets/kindle-demo.gif)
+
+*Demo GIF, sped up for illustration: on a real device each slide stays 30–60 seconds.*
+
 ## Start
 
 Requires Node.js 22+ and pnpm 10.
