@@ -1,0 +1,80 @@
+{
+  "name": "obg-kindle-dashboard",
+  "bucket": "obg-kindle-dashboard",
+  "preset": "opennextjs",
+  "env": "production",
+  "prefix": "20261210212807",
+  "rotate-prefix": true,
+  "not-first-run": true,
+  "function": [
+    {
+      "id": 112456,
+      "name": "obg-kindle-dashboard",
+      "file": "",
+      "args": "azion/args.json",
+      "instance-id": 65820,
+      "instance-name": "",
+      "cache-id": 0
+    }
+  ],
+  "application": {
+    "id": 1796949702,
+    "name": "obg-kindle-dashboard"
+  },
+  "domain": {
+    "id": 0,
+    "name": "__DEFAULT__",
+    "domain_name": "",
+    "url": ""
+  },
+  "rt-purge": {
+    "purge_on_publish": true
+  },
+  "origin": null,
+  "rules-engine": {
+    "created": false,
+    "rules": [
+      {
+        "id": 1567675,
+        "name": "Set storage origin for all requests _next_static and set cache policy",
+        "phase": "request"
+      },
+      {
+        "id": 1567676,
+        "name": "Deliver Static Assets and set cache policy",
+        "phase": "request"
+      },
+      {
+        "id": 1567677,
+        "name": "Execute Function",
+        "phase": "request"
+      }
+    ]
+  },
+  "cache-settings": [
+    {
+      "id": 398411,
+      "name": "obg-kindle-dashboard"
+    }
+  ],
+  "workloads": {
+    "id": 1796941159,
+    "name": "obg-kindle-dashboard",
+    "domains": [
+      "obg-kindle-dashboard.azion.app"
+    ],
+    "url": "https://trvpjq9zf0g.map.azionedge.net",
+    "deployment_id": [
+      {
+        "id": 366847,
+        "name": "obg-kindle-dashboard"
+      }
+    ]
+  },
+  "connectors": [
+    {
+      "id": 241087,
+      "name": "obg-kindle-dashboard"
+    }
+  ]
+}
