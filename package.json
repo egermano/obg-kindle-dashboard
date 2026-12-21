@@ -5,12 +5,13 @@
   "version": "0.1.0",
   "packageManager": "pnpm@10.33.2",
   "engines": { "node": ">=22" },
+  "devDependencies": { "jose": "^6.1.0" },
   "scripts": {
     "dev": "pnpm --filter @obg/web dev",
-    "build": "pnpm --filter @obg/web build",
+    "build": "pnpm --filter @obg/durable build && pnpm --filter @obg/web build",
     "start": "pnpm --filter @obg/web start",
-    "typecheck": "pnpm --filter @obg/web typecheck",
+    "typecheck": "pnpm --filter @obg/durable typecheck && pnpm --filter @obg/web typecheck",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node --experimental-strip-types scripts/e2e.mjs"
   }
 }

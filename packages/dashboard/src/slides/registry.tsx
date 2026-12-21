@@ -6,6 +6,7 @@ import { AgendaSlide } from "./agenda/agenda-slide";
 import { ServerOverviewSlide } from "./servers/server-overview-slide";
 import { StorageSlide } from "./storage/storage-slide";
 import { UsageSlide } from "./usage/usage-slide";
+import { DataMessage } from "../components/data-message";
 
 export type SlideContext = {
   data: DashboardData; entry: PlaylistSlide; server?: Server; now: Date; timezone: string;
@@ -17,9 +18,14 @@ function requireServer(context: SlideContext): Server {
 }
 // Adding a SlideKind requires an explicit renderer here (checked by TypeScript).
 export const slideRegistry = {
-  weather: { ...slideCatalog.weather, render: (ctx) => <WeatherSlide weather={ctx.data.weather} now={ctx.now} timezone={ctx.timezone} /> },
-  agenda: { ...slideCatalog.agenda, render: (ctx) => <AgendaSlide events={ctx.data.agenda} dateLabel="QUINTA / 10 DEZEMBRO" /> },
-  servers: { ...slideCatalog.servers, render: (ctx) => <ServerOverviewSlide server={requireServer(ctx)} timezone={ctx.timezone} /> },
+  weather: { ...slideCatalog.weather, render: (ctx) => ctx.data.weatherStatus?.available === false
+    ? <DataMessage title="CLIMA INDISPONÍVEL." detail={ctx.data.weatherStatus.message ?? "Aguardando sincronização."} />
+    : <WeatherSlide weather={ctx.data.weather} now={ctx.now} timezone={ctx.timezone} /> },
+  agenda: { ...slideCatalog.agenda, render: (ctx) => <AgendaSlide events={ctx.data.agenda} page={ctx.entry.page}
+    status={ctx.data.agendaStatus} dateLabel={new Intl.DateTimeFormat("pt-BR", { timeZone: ctx.timezone, day: "2-digit", month: "2-digit" }).format(ctx.now)} /> },
+  servers: { ...slideCatalog.servers, render: (ctx) => ctx.server ? <ServerOverviewSlide server={ctx.server} timezone={ctx.timezone} />
+    : <DataMessage title={ctx.data.serverMessage ? "TELEMETRIA INDISPONÍVEL." : "AGUARDANDO TELEMETRIA."}
+      detail={ctx.data.serverMessage ?? "Nenhum servidor enviou dados para este dashboard."} /> },
   disks: { ...slideCatalog.disks, render: (ctx) => <StorageSlide server={requireServer(ctx)} page={ctx.entry.page ?? 0} /> },
   tokens: { ...slideCatalog.tokens, render: (ctx) => <UsageSlide providers={ctx.data.tokens} /> },
 } satisfies Record<SlideKind, SlideDefinition>;

@@ -4,9 +4,10 @@ import { playlistFor } from "./playlist";
 import { dashboardSettings } from "./settings";
 import { SlideCanvas } from "./components";
 import { slideRegistry } from "./slides/registry";
+import { agendaPages } from "./domain/agenda";
 
-export function Slide({ id, data = mock, now = new Date(data.updatedAt), servers = data.servers, playlist = playlistFor(servers) }: {
-  id: SlideId; data?: DashboardData; now?: Date; servers?: Server[]; playlist?: PlaylistSlide[];
+export function Slide({ id, data = mock, now = new Date(data.updatedAt), servers = data.servers, playlist = playlistFor(servers), standalone = false }: {
+  id: SlideId; data?: DashboardData; now?: Date; servers?: Server[]; playlist?: PlaylistSlide[]; standalone?: boolean;
 }) {
   const index = playlist.findIndex((slide) => slide.id === id);
   const entry = playlist[index];
@@ -14,7 +15,11 @@ export function Slide({ id, data = mock, now = new Date(data.updatedAt), servers
   const server = servers.find((server) => (server.serverId ?? server.name) === entry.serverId);
   const definition = slideRegistry[entry.kind];
   return <SlideCanvas label={definition.label} background={definition.background}
-    sourceLabel={entry.kind === "weather" && data.weather.source === "open-meteo" ? "OPEN-METEO / CACHE 12H" : undefined}
+    positionLabel={standalone ? entry.kind === "agenda" ? `${(entry.page ?? 0) + 1} / ${agendaPages(data.agenda).length}` : definition.label : undefined}
+    sourceLabel={entry.kind === "weather" && data.weatherStatus ? data.weatherStatus.available ? `DO / CLIMA${data.weatherStatus.stale ? " DESATUALIZADO" : " / 10 MIN"}` : "DO / SEM DADOS"
+      : entry.kind === "agenda" && data.agendaStatus ? "GOOGLE CALENDAR / DO"
+      : entry.kind === "servers" && !server ? "DO / TELEMETRIA"
+      : undefined}
     live={server?.source === "telemetry"} stale={server?.stale ?? false} index={index} total={playlist.length}>
     {definition.render({ entry, data, now, server, timezone: dashboardSettings.timezone })}
   </SlideCanvas>;

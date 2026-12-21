@@ -16,6 +16,7 @@ type DailyPayload = {
 export async function fetchWeather(
   location: { latitude: number; longitude: number; timezone: string },
   signal?: AbortSignal,
+  request: typeof fetch = fetch,
 ): Promise<WeatherData> {
   const url = new URL(forecastEndpoint);
   url.searchParams.set("latitude", String(location.latitude));
@@ -26,10 +27,10 @@ export async function fetchWeather(
   url.searchParams.set("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
   let response: Response;
   try {
-    response = await fetch(url, { signal, headers: { Accept: "application/json" }, cache: "no-store" });
+    response = await request(url, { signal, headers: { Accept: "application/json" }, cache: "no-store" });
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error;
-    throw new WeatherProviderError("Weather provider unreachable");
+    throw new WeatherProviderError("Weather provider unreachable", { cause: error });
   }
   if (!response.ok) throw new WeatherProviderError(`Weather provider answered ${response.status}`);
   let payload: unknown;

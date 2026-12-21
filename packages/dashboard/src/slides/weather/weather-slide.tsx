@@ -8,7 +8,7 @@ export function WeatherSlide({ weather, now, timezone }: { weather: WeatherData;
   return <div style={{ display: "flex", gap: 14, width: 756, height: 452 }}>
     <Stack style={{ width: 458, gap: 14 }}>
       <Frame style={{ width: 450, height: 282, justifyContent: "space-between" }}>
-        <div style={row}><Badge style={{ boxShadow: "none", padding: "5px 8px" }}>AGORA / BRASIL</Badge><Badge style={{ padding: "5px 7px", transform: "rotate(-3deg)" }}>UTC −03</Badge></div>
+        <div style={row}><Badge style={{ padding: "5px 8px" }}>AGORA / BRASIL</Badge><Badge style={{ padding: "5px 7px", transform: "rotate(-3deg)" }}>UTC −03</Badge></div>
         <span style={{ ...heavy, fontSize: 128, letterSpacing: -7 }}>{clock}</span>
         <span style={{ ...caption, fontSize: 16 }}>{date}</span>
       </Frame>

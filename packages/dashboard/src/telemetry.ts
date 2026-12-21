@@ -64,6 +64,6 @@ export function serverFromTelemetry(sample: Telemetry, previous?: Server, now = 
 }
 export function withFreshness(server: Server, now = new Date()): Server {
   if (server.source !== "telemetry") return { ...server, stale: false };
-  const stale = !server.sampledAt || now.getTime() - Date.parse(server.sampledAt) > 300_000;
-  return { ...server, stale, status: stale ? "SEM DADOS RECENTES" : server.status };
+  const stale = !server.receivedAt || now.getTime() - Date.parse(server.receivedAt) >= 60_000;
+  return { ...server, stale, status: stale ? "OFFLINE" : server.status };
 }

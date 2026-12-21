@@ -1,0 +1,11 @@
+{
+  "name": "@obg/durable",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/worker.ts --bundle --format=esm --platform=neutral --main-fields=module,main --external:azion:* --external:node:* --outfile=dist/worker.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "jose": "^6.1.0" },
+  "devDependencies": { "esbuild": "^0.27.0", "typescript": "^5.9.0", "@types/node": "^24.0.0" }
+}

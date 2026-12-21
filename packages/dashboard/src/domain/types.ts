@@ -1,6 +1,6 @@
 import type { SlideKind } from "./slide-catalog.ts";
 
-export type SlideId = "weather" | "agenda" | "tokens" | "servers" | "disks" | `servers-${string}` | `disks-${string}-${number}`;
+export type SlideId = "weather" | "agenda" | `agenda-${number}` | "tokens" | "servers" | "disks" | `servers-${string}` | `disks-${string}-${number}`;
 export type Disk = { path: string; totalGB: number; usedGB: number };
 export type Server = {
   serverId?: string; name: string; role: string; status: string; cpu: number;
@@ -17,7 +17,15 @@ export type WeatherData = {
   humidity: number; rain: number; forecast: { day: string; low: number; high: number }[];
   sampledAt?: string; source?: "mock" | "open-meteo";
 };
-export type Appointment = { time: string; title: string; detail: string };
+export type Appointment = {
+  time: string; title: string; detail: string;
+  id?: string; calendarId?: string; calendarName?: string;
+  start?: string; end?: string; allDay?: boolean; stale?: boolean;
+};
+export type AgendaStatus = {
+  day?: string; updatedAt?: string; stale?: boolean; partial?: boolean;
+  message?: string; source?: "google-calendar";
+};
 export type ProviderUsage = {
   provider: string; fiveHourUsedPercent: number; weeklyUsedPercent: number;
   fiveHourReset: string; weeklyReset: string;
@@ -25,4 +33,7 @@ export type ProviderUsage = {
 export type DashboardData = {
   updatedAt: string; weather: WeatherData; agenda: Appointment[];
   servers: Server[]; tokens: ProviderUsage[];
+  agendaStatus?: AgendaStatus;
+  weatherStatus?: { message?: string; updatedAt?: string; stale?: boolean; available?: boolean };
+  serverMessage?: string;
 };

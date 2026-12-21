@@ -5,7 +5,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { repository } from "../../../../lib/repository";
 import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/access";
-import { currentWeather, WeatherProviderError } from "../../../../lib/weather";
+import { snapshot, applySnapshot } from "../../../../lib/durable";
+import { log } from "../../../../../durable/src/log.ts";
+import type { Server } from "@obg/dashboard";
 
 const fonts = Promise.all([
   readFile(join(process.cwd(), "public/fonts/Inter-Black.ttf")),
@@ -17,29 +19,36 @@ export const runtime = "nodejs";
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = authorizeApi(request);
   if (denied) return denied;
-  const { id } = await context.params;
-  let servers;
+  const requestId = crypto.randomUUID();
+  const started = Date.now();
+  log("slide.request.started", { requestId });
   try {
-    servers = await repository().list(dashboardId());
-  } catch {
-    return Response.json({ error: "Slides temporarily unavailable" }, { status: 503, headers: privateHeaders });
+    return await renderSlide((await context.params).id, requestId, started);
+  } catch (error) {
+    log("slide.request.failed", { requestId, durationMs: Date.now() - started, error });
+    return Response.json({ error: "Slide temporarily unavailable", requestId }, { status: 503, headers: privateHeaders });
   }
-  const playlist = playlistFor(servers);
+}
+
+async function renderSlide(id: string, requestId: string, started: number) {
+  let servers: Server[] = [];
+  const data = { ...mock, servers };
+  const now = new Date();
+  if (id === "weather" || id === "agenda" || /^agenda-\d+$/.test(id)) {
+    try { applySnapshot(data, await snapshot(requestId), now); }
+    catch (error) { log("slide.state.failed", { requestId, error }); applySnapshot(data, null, now); }
+  } else if (id === "servers" || id.startsWith("servers-") || id.startsWith("disks-")) {
+    try { servers = await repository(requestId).list(dashboardId()); data.servers = servers; }
+    catch (error) { log("slide.telemetry.failed", { requestId, error }); data.serverMessage = "Não foi possível consultar o DO. Tente novamente."; }
+  }
+  const playlist = playlistFor(servers, data.agendaStatus ? data.agenda : []);
   const slide = playlist.find((slide) => slide.id === id);
+  if (!slide && data.serverMessage) return Response.json({ error: "Telemetry temporarily unavailable" }, { status: 503, headers: privateHeaders });
   if (!slide) return Response.json({ error: "Unknown slide" }, { status: 404, headers: privateHeaders });
   const [display, body, labels] = await fonts;
-  const data = { ...mock, servers };
-  if (slide.kind === "weather") {
-    try {
-      const weather = await currentWeather();
-      if (weather.source === "open-meteo") data.weather = weather;
-    } catch (error) {
-      if (!(error instanceof WeatherProviderError)) throw error;
-      console.warn("Weather unavailable; rendering fixture weather");
-    }
-  }
-  const now = slide.kind === "weather" ? new Date() : new Date(mock.updatedAt);
-  return new ImageResponse(<Slide id={slide.id} data={data} servers={servers} playlist={playlist} now={now} />, {
+  log("slide.fonts.loaded", { requestId });
+  log("slide.render.started", { requestId, stage: slide.kind });
+  const image = new ImageResponse(<Slide id={slide.id} data={data} servers={servers} playlist={playlist} now={now} standalone />, {
     width: dashboard.width,
     height: dashboard.height,
     fonts: [
@@ -47,6 +56,11 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       { name: "OBG", data: body, weight: 700, style: "normal" },
       { name: "Space Grotesk", data: labels, weight: 600, style: "normal" },
     ],
-    headers: { ...privateHeaders, "X-Dashboard-Mode": slide.kind === "weather" && data.weather.source === "open-meteo" ? "open-meteo" : slide.serverId && servers.some((server) => server.serverId === slide.serverId && server.source === "telemetry") ? "telemetry" : "mock" },
+    headers: { ...privateHeaders, "X-Request-Id": requestId, "X-Dashboard-Mode": slide.kind === "weather" || slide.kind === "agenda" ? "durable" : slide.kind === "servers" || slide.kind === "disks" ? "telemetry" : "mock" },
   });
+  // Finish rendering within the error boundary; streaming failures must not
+  // escape as an unexplained truncated PNG after headers have already been sent.
+  const png = await image.arrayBuffer();
+  log("slide.render.finished", { requestId, stage: slide.kind, durationMs: Date.now() - started, count: png.byteLength });
+  return new Response(png, { headers: image.headers });
 }

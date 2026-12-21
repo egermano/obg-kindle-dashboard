@@ -1,11 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { validateTelemetry, withFreshness, ValidationError } from "../packages/dashboard/src/telemetry.ts";
 import { getManifest } from "../packages/dashboard/src/config.ts";
-import { JsonTelemetryRepository } from "../apps/web/lib/repository.ts";
+import { DashboardState } from "../apps/durable/src/state.ts";
+import { MemoryStorage } from "./helpers/durable.ts";
 
 const now = new Date("2026-12-10T15:41:00Z");
 function payload(serverId = "new-host") {
@@ -29,52 +27,48 @@ test("invalid telemetry is rejected", () => {
 });
 
 test("new host discovers slides, rename preserves IDs, duplicate/old samples are ignored", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "obg-repository-"));
-  try {
-    const repository = new JsonTelemetryRepository(join(dir, "state.json"), false, "desk");
-    assert.equal((await repository.list("desk", now)).length, 0);
+    const storage = new MemoryStorage();
+    const repository = new DashboardState(storage, {});
+    assert.equal((await repository.servers(now)).length, 0);
     const first = validateTelemetry(payload(), now);
-    assert.equal(await repository.upsert("desk", first, now), "created");
-    assert.equal(await repository.upsert("desk", first, now), "ignored");
-    const initial = getManifest(await repository.list("desk", now), now);
+    assert.equal(await repository.upsert(first, now), "created");
+    assert.equal(await repository.upsert(first, now), "ignored");
+    const initial = getManifest(await repository.servers(now), now);
     assert.equal(initial.slides.length, 5);
     const serverIds = initial.slides.filter((slide) => slide.serverId).map((slide) => slide.id);
     assert.deepEqual(serverIds, ["servers-new-host", "disks-new-host-1"]);
     const later = new Date(now.getTime() + 60_000);
     const updated = validateTelemetry({ ...payload(), name: "Hostname alterado", sampledAt: later.toISOString(), cpu: 77 }, later);
-    assert.equal(await repository.upsert("desk", updated, later), "updated");
-    assert.equal(await repository.upsert("desk", first, later), "ignored");
-    const stored = await repository.list("desk", later);
+    assert.equal(await repository.upsert(updated, later), "updated");
+    assert.equal(await repository.upsert(first, later), "ignored");
+    const stored = await repository.servers(later);
     assert.equal(stored.length, 1);
     assert.equal(stored[0].name, "Hostname alterado");
     assert.deepEqual(stored[0].cpuHistory, [23, 77]);
     assert.deepEqual(getManifest(stored, later).slides.filter((slide) => slide.serverId).map((slide) => slide.id), serverIds);
-    assert.equal((await repository.list("other-dashboard", later)).length, 0);
-    assert.equal((await new JsonTelemetryRepository(join(dir, "state.json"), false, "desk").list("desk", later)).length, 1);
+    assert.equal((await new DashboardState(new MemoryStorage(), {}).servers(later)).length, 0);
+    assert.equal((await new DashboardState(storage, {}).servers(later)).length, 1);
     const stale = withFreshness(stored[0], new Date(later.getTime() + 301_000));
     assert.equal(stale.stale, true);
-    assert.equal(stale.status, "SEM DADOS RECENTES");
+    assert.equal(stale.status, "OFFLINE");
     assert.equal(getManifest([stale]).slides.length, 5);
-  } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 test("concurrent hosts, tenant isolation, automatic disk pagination", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "obg-concurrency-"));
-  try {
-    const repository = new JsonTelemetryRepository(join(dir, "state.json"), false, "desk");
-    await Promise.all(Array.from({ length: 8 }, (_, i) => repository.upsert("desk", validateTelemetry(payload(`host-${i}`), now), now)));
-    const servers = await repository.list("desk", now);
+    const repository = new DashboardState(new MemoryStorage(), {});
+    await Promise.all(Array.from({ length: 8 }, (_, i) => repository.upsert(validateTelemetry(payload(`host-${i}`), now), now)));
+    const servers = await repository.servers(now);
     assert.equal(servers.length, 8);
-    await repository.upsert("other", validateTelemetry(payload("host-0"), now), now);
-    assert.equal((await repository.list("desk", now)).length, 8);
-    assert.equal((await repository.list("other", now)).length, 1);
+    const other = new DashboardState(new MemoryStorage(), {});
+    await other.upsert(validateTelemetry(payload("host-0"), now), now);
+    assert.equal((await repository.servers(now)).length, 8);
+    assert.equal((await other.servers(now)).length, 1);
     const later = new Date(now.getTime() + 60_000);
-    await repository.upsert("desk", validateTelemetry({
+    await repository.upsert(validateTelemetry({
       ...payload("host-0"), sampledAt: later.toISOString(),
       disks: Array.from({ length: 9 }, (_, i) => ({ path: `/disk/${i}`, usedGB: i, totalGB: 10 })),
     }, later), later);
-    const slides = getManifest(await repository.list("desk", later), later).slides.filter((slide) => slide.serverId === "host-0");
+    const slides = getManifest(await repository.servers(later), later).slides.filter((slide) => slide.serverId === "host-0");
     assert.equal(slides.length, 3);
     assert.deepEqual(slides.map((slide) => slide.durationSeconds), [30, 30, 30]);
-  } finally { await rm(dir, { recursive: true, force: true }); }
 });
