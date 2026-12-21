@@ -12,7 +12,7 @@ packages/dashboard/src/
     storage/            StorageSlide and its feature-specific DiskCard
     usage/              UsageSlide
     registry.tsx        Typed kind → renderer adapters
-  providers/            External weather DTO adapter, independent of the UI
+  providers/            External weather, OpenAI and z.ai plan DTO adapters, independent of the UI
   settings.ts           Dimensions and display defaults
   theme.ts              Shared visual tokens
   playlist.ts           Entity-driven slide creation, pagination and manifest
@@ -21,12 +21,18 @@ packages/dashboard/src/
 ```
 
 Components receive explicit typed props. They do not read environment variables,
-call APIs or access persistence. Runtime auth, provider caching and repositories
-live in `apps/web/lib`. The public demo injects fixtures; private routes inject
+call APIs or access persistence. Runtime API auth and the authenticated DO client
+live in `apps/web/lib`; persistent state, scheduled providers and Google OAuth
+live in `apps/durable/src`. The public demo injects fixtures; private routes inject
 repository/provider data into the same renderers.
 
+`apps/durable` is a separate native Azion Function, not an OpenNext bundle patch.
+Its single named object owns telemetry, provider snapshots and encrypted OAuth
+credentials. See [persistence](PERSISTENCE.md) and [Google setup](GOOGLE_CALENDAR.md).
+
 Public package entrypoints include `/types`, `/components`, `/theme`, `/catalog`,
-`/playlist`, `/fixtures`, `/slides`, `/telemetry` and `/open-meteo`.
+`/playlist`, `/fixtures`, `/slides`, `/telemetry`, `/open-meteo`, `/openai-usage`
+and `/zai-usage`.
 
 ## Extend
 

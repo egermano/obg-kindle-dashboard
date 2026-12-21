@@ -18,7 +18,10 @@ This project adapts its video-frame composition to the Kindle Touch's landscape
 ## Composition
 
 - Weather: dominant clock plate, inverted weather plate, three forecast blocks.
-- Agenda: oversized count column and four framed appointment rows.
+- Agenda: compact date/status header and six chronological rows per page, with
+  source calendar names, inverted all-day labels and per-event overlap counts.
+  Long blocks do not consume proportional height; pagination retains all events.
+  Emoji decorations are omitted to keep PNG rendering local-font-only.
 - Homelab: one host per overview with CPU sparkline, numerical memory and network.
 - Storage: four-by-two disk grid, usage rings, paths, capacities and inverted warnings;
   additional pages are generated for hosts with more than eight volumes.

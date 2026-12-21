@@ -6,20 +6,26 @@ are reusable templates. Sending a new `serverId` produces a new overview and
 
 ## Local setup
 
-Copy `apps/web/.env.example` to `apps/web/.env.local`, generate distinct random
-read/write secrets, and set:
+Copy `apps/web/.env.example` to `apps/web/.env.local`, generate a strong shared
+API secret, and set:
 
 ```dotenv
 OBG_KD_DASHBOARD_ID=default
 OBG_KD_API_KEY=your-long-random-secret
-OBG_KD_TELEMETRY_STORE_PATH=.data/telemetry.json
-OBG_KD_MOCK_SEED=false
+OBG_KD_DO_URL=https://your-durable-function.example
+OBG_KD_DO_API_KEY=your-separate-service-secret
+OBG_KD_PUBLIC_ORIGIN=http://localhost:3000
 ```
 
+Configure the separate DO Function using [PERSISTENCE.md](PERSISTENCE.md).
+Weather/Google credentials belong to that Function; OpenAI/z.ai credentials
+remain on Next.js. See [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md), [WEATHER.md](WEATHER.md),
+[OPENAI.md](OPENAI.md) and [ZAI.md](ZAI.md).
+
 Restart the local app after configuring environment variables. Never publish these
-example values as real credentials. With `OBG_KD_MOCK_SEED=false`, there are no initial hosts;
-the three non-host demo slides still exist. `true` seeds Atlas, Orion and Vega only
-when no state file exists. Changing the flag does not erase a populated file.
+example values as real credentials. Empty DO state has no initial hosts and shows
+`Aguardando telemetria`; the other slide kinds remain available. No mock hosts
+are injected into private data.
 
 This deployment represents **one dashboard**. Its identity comes from server-side
 configuration, never from an untrusted request. The repository interface scopes all
@@ -61,7 +67,7 @@ collected readings; it does not measure hardware itself.
 - Samples over 5 minutes in the future or over 7 days old fail.
 - Older/equal sample timestamps return `ignored`; they do not overwrite the latest state
   or append a duplicate CPU point. CPU history retains the latest 12 accepted samples.
-- After 5 minutes without a fresh sample, the host is visibly stale, not deleted.
+- After 60 seconds since receipt, the host is visibly OFFLINE, not deleted.
 - Returns 201 (`created`), 200 (`updated`/`ignored`), 400 (invalid), 401/403 (access),
   413 (size), 415 (media type), or 503 (storage/configuration unavailable).
 
@@ -79,11 +85,18 @@ The script submits synthetic values and eight volumes; it is not a real collecto
 
 ## Authentication
 
-Every API endpoint uses the same `OBG_KD_API_KEY` through `X-API-Key`.
+Every data API endpoint uses the same `OBG_KD_API_KEY` through `X-API-Key`.
 This is one shared read/write credential, not a per-sender or read-only key.
 Rotating it requires updating collectors and Kindle clients. Missing server
 configuration fails closed with 503; invalid/missing request keys return 401.
 Do not place keys in URLs, public environment variables, or the public demo.
+The sole public exception, `GET /api/oauth/google/callback`, completes an
+already-authorized OAuth flow using single-use state and a browser cookie.
+See [Google Calendar security](GOOGLE_CALENDAR.md).
+
+`POST /api/oauth/google/start`, `GET /api/oauth/google`, and
+`DELETE /api/oauth/google` require the API key. Mutations additionally require an
+Origin matching `OBG_KD_PUBLIC_ORIGIN`. Responses never include provider tokens.
 
 ## Manifest and images
 
@@ -113,16 +126,11 @@ more than one disk page extends that host's total display time.
 ## Storage boundary
 
 `apps/web/lib/repository.ts` defines `TelemetryRepository.list/upsert`.
-The JSON implementation is **local/single-host only**, persists across restarts,
-locks writes, and atomically replaces the state file. It is not an edge database
-or a multi-instance consistency strategy. Do not deploy this adapter to Azion.
-SQL schema/adapter work must preserve unique `(dashboardId, serverId)`, monotonic
-sample updates and transactional history changes.
-
-A crashed writer can leave a `.lock` directory: confirm there is no live writer
-before removing that exact lock. Storage errors return 503 instead of silently
-falling back to demo data. Production still needs distributed limits, retention,
-backups, a credential control plane, operational recovery and an actual SQL adapter.
+It calls the authenticated DO Function exclusively. DO transactions preserve
+monotonic sample updates and history. No alternate persistence system is selected
+on failure. Write failures return 503; unavailable read sources produce explicit
+degraded states, never fictional telemetry. Production still needs rate limits,
+backups, log retention and deployment/recovery smoke tests.
 
 ## Validation
 
@@ -132,7 +140,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-E2E starts an isolated production server with temporary credentials/storage and
+E2E starts an isolated production server and an authenticated DO test double with temporary credentials, and
 tests enrollment, auth, rejected samples, rename, duplicate timestamps, dynamic
 pagination, generated PNGs, and the actual shell client including offline cache.
 It neither modifies the connected Kindle nor persists test hosts in the preview.
