@@ -109,7 +109,8 @@ export default function Home() {
         <div className="progress" role="progressbar" aria-label="Tempo do slide" aria-valuemin={0} aria-valuemax={slide?.durationSeconds ?? 60} aria-valuenow={Math.min(seconds, slide?.durationSeconds ?? 60)}><div style={{ width: `${seconds / (slide?.durationSeconds ?? 60) * 100}%` }} /></div>
         <p className="rotation-note">{playing && slide ? `Próximo slide em ${Math.max(0, slide.durationSeconds - seconds)}s` : "Rotação pausada. Escolha uma tela para explorar."}</p>
         <div className="device-note"><span className="status-dot" /><div><strong>Kindle Touch / D01200</strong><p>800 × 600 px · paisagem · escala de cinza</p></div></div>
-        <p className="mock-note">{manifest?.mode === "mixed" ? "MODO MISTO / TELEMETRIA + DEMO" : "MODO DEMONSTRAÇÃO"}<br />Clima, agenda e OpenAI / z.ai continuam fictícios. Hosts recebidos pela API são identificados como telemetria. Chave mantida apenas na memória desta aba.</p>
+        <p className="mock-note">PAINEL PRIVADO / DURABLE OBJECTS<br />Clima e agenda sincronizados a cada 10 minutos. Consumo consultado diretamente nos provedores. Chave mantida apenas na memória desta aba.</p>
+        <a className="badge" href="/settings/calendar">CONECTAR GOOGLE CALENDAR ↗</a>
       </aside>
       <section className="preview-area" aria-label="Pré-visualização e-ink">
         <div className="preview-label"><span>PRÉ-VISUALIZAÇÃO / {slide ? String(index + 1).padStart(2, "0") : "—"}</span>{imageUrl && <a href={imageUrl} target="_blank" rel="noreferrer">Abrir PNG ↗</a>}</div>

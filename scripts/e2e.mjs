@@ -71,6 +71,13 @@ try {
   assert.ok(ready, logs);
   assert.equal((await manifest()).slides.length, 4);
   assert.equal((await fetch(base + "/")).status, 200);
+  assert.equal((await fetch(base + "/settings/calendar")).status, 200);
+  assert.equal((await request("/api/oauth/google", "")).status, 401);
+  assert.equal((await request("/api/oauth/google/start", "", { method: "POST" })).status, 401);
+  assert.equal((await request("/api/oauth/google", apiKey, { method: "DELETE", headers: { Origin: "https://wrong.example" } })).status, 403);
+  const callback = await fetch(base + "/api/oauth/google/callback?state=invalid&code=invalid", { redirect: "manual" });
+  assert.equal(callback.status, 303);
+  assert.equal(callback.headers.get("location"), "/settings/calendar?oauth=failed");
   assert.equal((await post(sample("denied"), "wrong-key")).status, 401);
   assert.equal((await request("/api/slides/weather", "")).status, 401);
   assert.equal((await post({ ...sample("invalid"), cpu: 101 })).status, 400);
@@ -157,7 +164,7 @@ try {
   await writeFile(join(state, "last-slide"), "disks-bound-host-1\n");
   await kindle();
   assert.ok((await readFile(join(state, "displayed"), "utf8")).includes("servers-discovered-host.png"));
-  console.log("E2E OK: auth, DO transport, discovery, disk/20-event agenda pagination, 800×600 PNGs, dynamic Kindle client and offline cache.");
+  console.log("E2E OK: auth, DO transport, OAuth guards, discovery, disk/20-event agenda pagination, 800×600 PNGs, dynamic Kindle client and offline cache.");
 } finally {
   if (child.exitCode === null) child.kill("SIGTERM");
   if (stateServer.listening) await new Promise((resolve) => stateServer.close(resolve));
