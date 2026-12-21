@@ -8,6 +8,8 @@ import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/acces
 import { snapshot, applySnapshot } from "../../../../lib/durable";
 import { log } from "../../../../../durable/src/log.ts";
 import type { Server } from "@obg/dashboard";
+import { currentOpenAIUsage, openAIUsageConfigured, OpenAIUsageError } from "../../../../lib/openai-usage";
+import { currentZaiUsage, zaiUsageConfigured, ZaiUsageError } from "../../../../lib/zai-usage";
 
 const fonts = Promise.all([
   readFile(join(process.cwd(), "public/fonts/Inter-Black.ttf")),
@@ -47,6 +49,30 @@ async function renderSlide(id: string, requestId: string, started: number) {
   if (!slide) return Response.json({ error: "Unknown slide" }, { status: 404, headers: privateHeaders });
   const [display, body, labels] = await fonts;
   log("slide.fonts.loaded", { requestId });
+  if (slide.kind === "tokens") {
+    // Each provider fails independently; one unavailable plan must not hide
+    // the other provider's real numbers.
+    const [openAIUsage, zaiUsage] = await Promise.all([
+      openAIUsageConfigured()
+        ? currentOpenAIUsage(requestId).catch((error: unknown) => {
+            if (!(error instanceof OpenAIUsageError)) throw error;
+             log("tokens.openai.failed", { requestId, error });
+            return null;
+          })
+        : null,
+      zaiUsageConfigured()
+        ? currentZaiUsage(requestId).catch((error: unknown) => {
+            if (!(error instanceof ZaiUsageError)) throw error;
+             log("tokens.zai.failed", { requestId, error });
+            return null;
+          })
+        : null,
+    ]);
+    if (openAIUsage) data.tokens = data.tokens.map((provider) => provider.provider === "OpenAI" ? openAIUsage : provider);
+    if (zaiUsage) data.tokens = data.tokens.map((provider) => provider.provider === "z.ai" ? zaiUsage : provider);
+  }
+  const tokenSources = slide.kind === "tokens" ? data.tokens.flatMap((provider) =>
+    provider.source === "openai-codex" || provider.source === "zai-coding-plan" ? [provider.source] : []) : [];
   log("slide.render.started", { requestId, stage: slide.kind });
   const image = new ImageResponse(<Slide id={slide.id} data={data} servers={servers} playlist={playlist} now={now} standalone />, {
     width: dashboard.width,
@@ -56,7 +82,7 @@ async function renderSlide(id: string, requestId: string, started: number) {
       { name: "OBG", data: body, weight: 700, style: "normal" },
       { name: "Space Grotesk", data: labels, weight: 600, style: "normal" },
     ],
-    headers: { ...privateHeaders, "X-Request-Id": requestId, "X-Dashboard-Mode": slide.kind === "weather" || slide.kind === "agenda" ? "durable" : slide.kind === "servers" || slide.kind === "disks" ? "telemetry" : "mock" },
+    headers: { ...privateHeaders, "X-Request-Id": requestId, "X-Dashboard-Mode": slide.kind === "weather" || slide.kind === "agenda" ? "durable" : tokenSources.length ? tokenSources.join("+") : slide.kind === "servers" || slide.kind === "disks" ? "telemetry" : "mock" },
   });
   // Finish rendering within the error boundary; streaming failures must not
   // escape as an unexplained truncated PNG after headers have already been sent.

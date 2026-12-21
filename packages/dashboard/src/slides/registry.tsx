@@ -27,5 +27,5 @@ export const slideRegistry = {
     : <DataMessage title={ctx.data.serverMessage ? "TELEMETRIA INDISPONÍVEL." : "AGUARDANDO TELEMETRIA."}
       detail={ctx.data.serverMessage ?? "Nenhum servidor enviou dados para este dashboard."} /> },
   disks: { ...slideCatalog.disks, render: (ctx) => <StorageSlide server={requireServer(ctx)} page={ctx.entry.page ?? 0} /> },
-  tokens: { ...slideCatalog.tokens, render: (ctx) => <UsageSlide providers={ctx.data.tokens} /> },
+  tokens: { ...slideCatalog.tokens, render: (ctx) => <UsageSlide providers={ctx.data.tokens} timezone={ctx.timezone} now={ctx.now} /> },
 } satisfies Record<SlideKind, SlideDefinition>;

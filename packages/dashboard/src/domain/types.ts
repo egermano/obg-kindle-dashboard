@@ -29,6 +29,9 @@ export type AgendaStatus = {
 export type ProviderUsage = {
   provider: string; fiveHourUsedPercent: number; weeklyUsedPercent: number;
   fiveHourReset: string; weeklyReset: string;
+  fiveHourAvailable?: boolean; weeklyAvailable?: boolean;
+  plan?: string; source?: "mock" | "openai-codex" | "zai-coding-plan";
+  sampledAt?: string; limitReached?: boolean;
 };
 export type DashboardData = {
   updatedAt: string; weather: WeatherData; agenda: Appointment[];
