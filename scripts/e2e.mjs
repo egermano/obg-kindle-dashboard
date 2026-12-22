@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdtemp, writeFile, readFile, rm, chmod } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, rm, chmod, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { createServer } from "node:net";
@@ -126,7 +126,10 @@ try {
     const png = Buffer.from(await response.arrayBuffer());
     assert.equal(png.readUInt32BE(16), 800);
     assert.equal(png.readUInt32BE(20), 600);
-    if (slide.id === "agenda") await writeFile("/tmp/opencode/obg-agenda-preview.png", png);
+    if (slide.id === "agenda") {
+      await mkdir("/tmp/opencode", { recursive: true });
+      await writeFile("/tmp/opencode/obg-agenda-preview.png", png);
+    }
   }
   const tooLarge = await request("/api/telemetry", apiKey, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ padding: "x".repeat(65536) }) });
   assert.equal(tooLarge.status, 413);

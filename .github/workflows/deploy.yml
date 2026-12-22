@@ -1,0 +1,111 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Do not interrupt a deployment between State and Web. A newer pending push
+# replaces an older pending push; it never cancels the active deployment.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    defaults:
+      run:
+        shell: bash
+    env:
+      OBG_KD_DO_URL: ${{ vars.OBG_KD_DO_URL }}
+      OBG_KD_PUBLIC_ORIGIN: ${{ vars.OBG_KD_PUBLIC_ORIGIN }}
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm from packageManager
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Validate production configuration and existing targets
+        env:
+          OBG_KD_AZION_DEPLOY_TOKEN: ${{ secrets.AZION_PERSONAL_TOKEN }}
+          OBG_KD_API_KEY: ${{ secrets.OBG_KD_API_KEY }}
+          OBG_KD_DO_API_KEY: ${{ secrets.OBG_KD_DO_API_KEY }}
+        run: node scripts/deploy.mjs preflight
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit and deployment contract tests
+        run: pnpm test
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Kindle shell syntax
+        run: pnpm --filter @obg/kindle check
+
+      - name: Install pinned Azion CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/obg-kd-azion"
+          curl --fail --location --silent --show-error --retry 3 \
+            --proto '=https' --tlsv1.2 \
+            https://github.com/aziontech/azion/releases/download/4.29.0/azion_4.29.0_linux_amd64.zip \
+            --output "$RUNNER_TEMP/obg-kd-azion/azion.zip"
+          printf '%s  %s\n' \
+            c5ad74e55e97d993157a7ec8cdf49fe289bc64272e2ee35b53f9226fa4c80074 \
+            "$RUNNER_TEMP/obg-kd-azion/azion.zip" | sha256sum --check --status
+          unzip -q "$RUNNER_TEMP/obg-kd-azion/azion.zip" azion -d "$RUNNER_TEMP/obg-kd-azion"
+          chmod 700 "$RUNNER_TEMP/obg-kd-azion/azion"
+          printf '%s\n' "$RUNNER_TEMP/obg-kd-azion" >> "$GITHUB_PATH"
+
+      - name: Build and deploy existing State stack through Azion CLI
+        working-directory: apps/durable
+        env:
+          OBG_KD_AZION_DEPLOY_TOKEN: ${{ secrets.AZION_PERSONAL_TOKEN }}
+        run: |
+          azion deploy --local --debug --auto --no-prompt \
+            --token "$OBG_KD_AZION_DEPLOY_TOKEN" \
+            --config "$RUNNER_TEMP/obg-kd-azion-profile/settings.toml"
+
+      - name: Verify State authentication and native DO binding
+        timeout-minutes: 5
+        env:
+          OBG_KD_DO_API_KEY: ${{ secrets.OBG_KD_DO_API_KEY }}
+        run: node scripts/deploy.mjs smoke-state
+
+      - name: Publish Web and upload new static assets
+        working-directory: apps/web
+        env:
+          OBG_KD_AZION_DEPLOY_TOKEN: ${{ secrets.AZION_PERSONAL_TOKEN }}
+          OPEN_NEXTJS_NO_INTERACTIVE_PROMPT: 'true'
+        run: |
+          azion deploy --local --debug --auto --no-prompt \
+            --token "$OBG_KD_AZION_DEPLOY_TOKEN" \
+            --config "$RUNNER_TEMP/obg-kd-azion-profile/settings.toml"
+
+      - name: Local end-to-end tests using the CLI-generated Next.js build
+        run: pnpm test:e2e
+
+      - name: Verify private manifest and landscape PNG
+        timeout-minutes: 5
+        env:
+          OBG_KD_API_KEY: ${{ secrets.OBG_KD_API_KEY }}
+        run: node scripts/deploy.mjs smoke-web
