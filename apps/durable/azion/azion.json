@@ -1,0 +1,58 @@
+{
+  "name": "obg-kindle-dashboard-state",
+  "bucket": "",
+  "preset": "typescript",
+  "env": "production",
+  "prefix": "20261221215347",
+  "rotate-prefix": true,
+  "not-first-run": true,
+  "function": [
+    {
+      "id": 117191,
+      "name": "obg-kindle-dashboard-state",
+      "file": "",
+      "args": "azion/args.json",
+      "instance-id": 67039,
+      "instance-name": "",
+      "cache-id": 0
+    }
+  ],
+  "application": {
+    "id": 1797894657,
+    "name": "obg-kindle-dashboard-state"
+  },
+  "domain": {
+    "id": 0,
+    "name": "__DEFAULT__",
+    "domain_name": "",
+    "url": ""
+  },
+  "rt-purge": {
+    "purge_on_publish": true
+  },
+  "origin": null,
+  "rules-engine": {
+    "created": false,
+    "rules": [
+      {
+        "id": 1596893,
+        "name": "Execute State Function",
+        "phase": "request"
+      }
+    ]
+  },
+  "cache-settings": null,
+  "workloads": {
+    "id": 1797896740,
+    "name": "obg-kindle-dashboard-state",
+    "domains": [],
+    "url": "https://gtmgfrojoqq.map.azionedge.net",
+    "deployment_id": [
+      {
+        "id": 368364,
+        "name": "obg-kindle-dashboard-state"
+      }
+    ]
+  },
+  "connectors": null
+}

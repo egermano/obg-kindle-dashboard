@@ -12,6 +12,7 @@
     "start": "pnpm --filter @obg/web start",
     "typecheck": "pnpm --filter @obg/durable typecheck && pnpm --filter @obg/web typecheck",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:azion": "node scripts/test-state-cli.mjs",
     "test:e2e": "node --experimental-strip-types scripts/e2e.mjs"
   }
 }

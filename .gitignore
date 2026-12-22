@@ -4,6 +4,7 @@ node_modules/
 !.env.example
 *.log
 .azion/
+.edge/
 dist/
 *.tsbuildinfo
 .data/
