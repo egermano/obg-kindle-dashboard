@@ -18,15 +18,43 @@ name stable when publishing new code; changing them can select different state.
 Use separate Functions/keys for different dashboards. This is not a multi-tenant
 control plane.
 
-## Setup (no automatic deployment)
+## Setup through Azion CLI
 
-1. Run `pnpm install`, `pnpm build`. The standalone ESM bundle is
-   `apps/durable/dist/worker.js`; it retains the native `azion:durable_objects` import.
-2. Create the runtime variable `OBG_KD_STATE=durable-object:DashboardObject`
-   in Azion, non-secret. Create a separate Function using the bundle as its main
-   module, with the variables from `apps/durable/.env.example`.
-3. Run this Function on its own Application/Workload. All requests require its
-   `OBG_KD_DO_API_KEY`; no public connector or public data endpoint is needed.
+State is a native **Azion CLI project**, with its own `azion.config.mjs` and
+`azion/azion.json`. Use CLI 4.29.0 with API v4. Do not upload a standalone esbuild
+bundle or use `azion update function` as a separate deployment path.
+
+1. Run `pnpm install` at the repository root. Validate the actual CLI build with
+   `pnpm test:azion`. This runs a fresh local link and two CLI builds in an isolated
+   directory without copying `.env` files or existing resource IDs. It checks the
+   generated manifest, native import, named class export, outer authentication and
+   dispatch, and proves that the CLI rejects an artifact missing the named class.
+   The same guard runs inside every CLI build/deploy, before upload. It does
+   **not** validate native storage/alarm delivery or publish code.
+2. Configure `OBG_KD_STATE=durable-object:DashboardObject` as a non-secret Azion
+   runtime variable, plus the runtime secrets from `apps/durable/.env.example`.
+   Never commit these values or put them in `azion/args.json`.
+3. From **`apps/durable`**, run:
+
+   ```sh
+   azion deploy --local --debug
+   ```
+
+   The checked-in `azion/azion.json` starts with empty/zero IDs for first
+   provisioning. The CLI builds and deploys the Function, Application, Function
+   Instance, request rule, Workload and Deployment declared by the State config.
+   It produces `.edge/functions/worker.js` and `.edge/manifest.json`, retaining the
+   native `azion:durable_objects` import and named `DashboardObject` export.
+   No asset bucket/connector is declared. Every data request requires the State key.
+
+   After success, **preserve and commit the CLI-updated `azion/azion.json`**, which
+   contains resource IDs, not credentials.
+   Never copy Web IDs, reset State metadata to this blank template or run a fresh
+   link over an existing installation. If State already exists, synchronize its
+   actual identities before deploying; creating another Function selects new state.
+   On a fresh checkout lacking metadata, use
+   `azion link --name obg-kindle-dashboard-state --preset typescript --package-manager pnpm --auto`
+   **only for a genuinely new stack**, then the deploy command above.
 4. Configure `OBG_KD_DO_URL` and the matching `OBG_KD_DO_API_KEY` on Next.js.
    Set matching dashboard IDs. Keep web and service API keys distinct.
    Azion variables are account-wide, so the service deliberately uses the different
@@ -43,6 +71,11 @@ For local development, use a separately configured Azion test Function. Unit/E2E
 tests use an isolated in-memory test double, not a deployable persistence adapter.
 The Azion runtime, alarm delivery and production logs still need a staging smoke
 test after an explicitly authorized deployment.
+
+After this initial setup, [the production workflow](DEPLOYMENT.md) runs
+`azion deploy --local --debug` in State, then Web. Preflight rejects unprovisioned
+or mismatched linked IDs. It must reuse the State Function/object identity and
+does not manage runtime/OAuth secrets.
 
 ## Data and consistency
 
