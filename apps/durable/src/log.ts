@@ -34,7 +34,7 @@ type Fields = {
   requestId?: string; runId?: string; provider?: string; stage?: string;
   durationMs?: number; attempt?: number; status?: number; count?: number;
   failed?: number; nextAlarm?: number; retryCount?: number; error?: unknown;
-  calendarRef?: string;
+  calendarRef?: string; detail?: string;
 };
 export function log(event: string, fields: Fields = {}) {
   const { error, ...safe } = fields;
