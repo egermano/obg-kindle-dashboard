@@ -15,7 +15,7 @@ export class OperationError extends Error {
 // URLs, response bodies and calendar titles in them. Keep stack frames and causes.
 export function safeError(error: unknown, depth = 0): unknown {
   if (!(error instanceof Error)) return { type: "UnknownError" };
-  const providerError = ["WeatherProviderError", "OpenAIUsageError", "ZaiUsageError", "ValidationError"].includes(error.constructor.name);
+  const providerError = ["WeatherProviderError", "OpenAIUsageError", "ZaiUsageError", "ClaudeUsageError", "ValidationError"].includes(error.constructor.name);
   const libraryCode = (error as Error & { code?: unknown }).code;
   const joseCode = typeof libraryCode === "string" && /^ERR_(?:JWT|JWS|JOSE|JWKS|JWE)_[A-Z0-9_]+$/.test(libraryCode)
     ? libraryCode : undefined;

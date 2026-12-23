@@ -4,6 +4,6 @@ export const slideCatalog = {
   agenda: { label: "AGENDA", background: "#fff", durationSeconds: 60 },
   servers: { label: "INFRAESTRUTURA", background: "#ddd", durationSeconds: 30 },
   disks: { label: "ARMAZENAMENTO", background: "#eee", durationSeconds: 30 },
-  tokens: { label: "OPENAI / Z.AI", background: "#f5f5f5", durationSeconds: 60 },
+  tokens: { label: "USO / PROVEDORES", background: "#f5f5f5", durationSeconds: 60 },
 } as const;
 export type SlideKind = keyof typeof slideCatalog;

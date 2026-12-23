@@ -15,7 +15,8 @@
     "./catalog": "./src/domain/slide-catalog.ts",
     "./open-meteo": "./src/providers/open-meteo.ts",
     "./openai-usage": "./src/providers/openai-codex.ts",
-    "./zai-usage": "./src/providers/zai.ts"
+    "./zai-usage": "./src/providers/zai.ts",
+    "./claude-usage": "./src/providers/claude.ts"
   },
   "peerDependencies": { "react": "^19.0.0" },
   "devDependencies": { "@types/react": "^19.0.0" }

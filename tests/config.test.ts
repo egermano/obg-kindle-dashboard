@@ -63,9 +63,9 @@ test("image target matches Kindle Touch", () => {
 test("invalid slide IDs are rejected", () => {
   for (const id of ["", "../weather", "unknown", "WEATHER"]) assert.equal(isSlideId(id), false);
 });
-test("demo is explicit and providers are OpenAI and z.ai", () => {
+test("demo is explicit and providers are OpenAI, z.ai and Claude", () => {
   assert.equal(getManifest().mode, "mock");
-  assert.deepEqual(mock.tokens.map((provider) => provider.provider), ["OpenAI", "z.ai"]);
+  assert.deepEqual(mock.tokens.map((provider) => provider.provider), ["OpenAI", "z.ai", "Claude"]);
   for (const provider of mock.tokens) {
     for (const value of [provider.fiveHourUsedPercent, provider.weeklyUsedPercent]) {
       assert.ok(value >= 0 && value <= 100);

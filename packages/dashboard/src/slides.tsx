@@ -14,9 +14,11 @@ export function Slide({ id, data = mock, now = new Date(data.updatedAt), servers
   if (!entry) throw new Error(`Unknown slide: ${id}`);
   const server = servers.find((server) => (server.serverId ?? server.name) === entry.serverId);
   const definition = slideRegistry[entry.kind];
-  const usageLabel = entry.kind !== "tokens" ? "" : data.tokens.flatMap((provider) =>
-    provider.source === "openai-codex" ? ["OPENAI CODEX"]
-      : provider.source === "zai-coding-plan" ? ["Z.AI"] : []).join(" + ");
+  const usageNames = entry.kind !== "tokens" ? [] : [...new Set(data.tokens.flatMap((provider) =>
+    provider.source === "openai-codex" ? ["OPENAI"]
+      : provider.source === "zai-coding-plan" ? ["Z.AI"]
+      : provider.source === "claude-oauth" ? ["CLAUDE"] : []))];
+  const usageLabel = usageNames.length <= 2 ? usageNames.join(" + ") : `${usageNames.length} PROVEDORES`;
   return <SlideCanvas label={definition.label} background={definition.background}
     positionLabel={standalone ? entry.kind === "agenda" ? `${(entry.page ?? 0) + 1} / ${agendaPages(data.agenda).length}` : definition.label : undefined}
     sourceLabel={entry.kind === "weather" && data.weatherStatus ? data.weatherStatus.available ? `DO / CLIMA${data.weatherStatus.stale ? " DESATUALIZADO" : " / 10 MIN"}` : "DO / SEM DADOS"

@@ -8,6 +8,7 @@ import { log } from "../../../../../durable/src/log.ts";
 import type { Server } from "@obg/dashboard";
 import { currentOpenAIUsage, openAIUsageConfigured, OpenAIUsageError } from "../../../../lib/openai-usage";
 import { currentZaiUsage, zaiUsageConfigured, ZaiUsageError } from "../../../../lib/zai-usage";
+import { currentClaudeUsage, claudeUsageConfigured, ClaudeUsageError } from "../../../../lib/claude-usage";
 
 // The serverless runtime has no project filesystem and cannot instantiate
 // multi-megabyte embedded literals. Fonts live in the static asset bucket
@@ -59,8 +60,8 @@ async function renderSlide(id: string, requestId: string, started: number, origi
   log("slide.fonts.loaded", { requestId });
   if (slide.kind === "tokens") {
     // Each provider fails independently; one unavailable plan must not hide
-    // the other provider's real numbers.
-    const [openAIUsage, zaiUsage] = await Promise.all([
+    // the other providers' real numbers.
+    const [openAIUsage, zaiUsage, claudeUsage] = await Promise.all([
       openAIUsageConfigured()
         ? currentOpenAIUsage(requestId).catch((error: unknown) => {
             if (!(error instanceof OpenAIUsageError)) throw error;
@@ -75,12 +76,20 @@ async function renderSlide(id: string, requestId: string, started: number, origi
             return null;
           })
         : null,
+      claudeUsageConfigured()
+        ? currentClaudeUsage(requestId).catch((error: unknown) => {
+            if (!(error instanceof ClaudeUsageError)) throw error;
+             log("tokens.claude.failed", { requestId, error });
+            return null;
+          })
+        : null,
     ]);
     if (openAIUsage) data.tokens = data.tokens.map((provider) => provider.provider === "OpenAI" ? openAIUsage : provider);
     if (zaiUsage) data.tokens = data.tokens.map((provider) => provider.provider === "z.ai" ? zaiUsage : provider);
+    if (claudeUsage) data.tokens = data.tokens.map((provider) => provider.provider === "Claude" ? claudeUsage : provider);
   }
   const tokenSources = slide.kind === "tokens" ? data.tokens.flatMap((provider) =>
-    provider.source === "openai-codex" || provider.source === "zai-coding-plan" ? [provider.source] : []) : [];
+    provider.source === "openai-codex" || provider.source === "zai-coding-plan" || provider.source === "claude-oauth" ? [provider.source] : []) : [];
   log("slide.render.started", { requestId, stage: slide.kind });
   const image = new ImageResponse(<Slide id={slide.id} data={data} servers={servers} playlist={playlist} now={now} standalone />, {
     width: dashboard.width,

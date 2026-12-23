@@ -41,7 +41,7 @@ await new Promise((resolve) => socket.close(resolve));
 const base = `http://127.0.0.1:${port}`;
 const child = spawn(process.execPath, [resolve(root, "apps/web/node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", String(port)], {
   cwd: join(root, "apps/web"),
-  env: { ...process.env, OBG_KD_DASHBOARD_ID: "e2e", OBG_KD_DO_URL: stateUrl, OBG_KD_DO_API_KEY: doKey, OBG_KD_API_KEY: apiKey, OBG_KD_PUBLIC_ORIGIN: base, OBG_KD_OPENAI_ENABLED: "false", OBG_KD_ZAI_ENABLED: "false" },
+  env: { ...process.env, OBG_KD_DASHBOARD_ID: "e2e", OBG_KD_DO_URL: stateUrl, OBG_KD_DO_API_KEY: doKey, OBG_KD_API_KEY: apiKey, OBG_KD_PUBLIC_ORIGIN: base, OBG_KD_OPENAI_ENABLED: "false", OBG_KD_ZAI_ENABLED: "false", OBG_KD_CLAUDE_ENABLED: "false" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let logs = "";

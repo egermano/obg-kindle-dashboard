@@ -30,7 +30,7 @@ export type ProviderUsage = {
   provider: string; fiveHourUsedPercent: number; weeklyUsedPercent: number;
   fiveHourReset: string; weeklyReset: string;
   fiveHourAvailable?: boolean; weeklyAvailable?: boolean;
-  plan?: string; source?: "mock" | "openai-codex" | "zai-coding-plan";
+  plan?: string; source?: "mock" | "openai-codex" | "zai-coding-plan" | "claude-oauth";
   sampledAt?: string; limitReached?: boolean;
 };
 export type DashboardData = {

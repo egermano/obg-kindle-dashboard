@@ -35,5 +35,6 @@ export const mock: DashboardData = {
   tokens: [
     { provider: "OpenAI", fiveHourUsedPercent: 68, weeklyUsedPercent: 42, fiveHourReset: "14:30", weeklyReset: "seg., 09:00" },
     { provider: "z.ai", fiveHourUsedPercent: 32, weeklyUsedPercent: 19, fiveHourReset: "16:00", weeklyReset: "ter., 12:00" },
+    { provider: "Claude", fiveHourUsedPercent: 41, weeklyUsedPercent: 23, fiveHourReset: "15:00", weeklyReset: "qua., 10:00" },
   ],
 };
