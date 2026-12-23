@@ -39,7 +39,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -95,7 +95,7 @@ jobs:
         working-directory: apps/web
         env:
           OBG_KD_AZION_DEPLOY_TOKEN: ${{ secrets.AZION_PERSONAL_TOKEN }}
-          OPEN_NEXTJS_NO_INTERACTIVE_PROMPT: 'true'
+          OPEN_NEXTJS_NO_INTERACTIVE_PROMPT: "true"
         run: |
           azion deploy --local --debug --auto --no-prompt \
             --token "$OBG_KD_AZION_DEPLOY_TOKEN" \
