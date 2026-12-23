@@ -29,7 +29,7 @@ The private dashboard requires the Durable Objects Function described in
 [persistence setup](docs/PERSISTENCE.md). Weather and Google Calendar are refreshed
 by one recurring 10-minute alarm; slides only read the saved data.
 Connect all readable calendars at `/settings/calendar` using an `@egermano.com`
-Workspace account. OpenAI/z.ai usage is fetched directly on each token slide request.
+Workspace account. OpenAI/z.ai/Claude usage is fetched directly on each token slide request.
 
 ```sh
 pnpm test
@@ -111,7 +111,7 @@ flowchart TB
     alarm -->|"Scheduled refresh"| providers["Open-Meteo + Google Calendar"]
     providers -->|"Validated results"| data
 
-    webFunction -->|"Direct request on each token slide"| quotas["OpenAI / z.ai<br/>no cache or persistence"]
+    webFunction -->|"Direct request on each token slide"| quotas["OpenAI / z.ai / Claude<br/>no cache or persistence"]
 ```
 
 - A **Workload** is the entry point/domain. Its Deployment selects an
@@ -142,7 +142,7 @@ flowchart TB
 | Weather and agenda | The DO alarm calls their providers every 10 minutes and persists valid results. Opening a slide reads the DO; it does not call these providers. |
 | Google OAuth | Browser starts through the authenticated web API → Google consent → callback on the **web domain** → state service exchanges/verifies authorization and encrypts tokens in the DO. The alarm refreshes access tokens as needed. |
 | Manifest and PNGs | The web service reads state, builds the host/agenda pagination and renders 800 × 600 PNGs. Kindle downloads the authenticated manifest and images; no provider calls run on the device. |
-| Consumption slide | The web service queries OpenAI/z.ai directly on every request, without persisting or caching their quota data. A DO outage does not block this slide. |
+| Consumption slide | The web service queries OpenAI, z.ai and Claude directly on every request, without persisting or caching their quota data. A DO outage does not block this slide. |
 
 The first authenticated manifest/status request initializes an absent alarm.
 Successful Google authorization also requests an immediate initial synchronization.
@@ -170,12 +170,14 @@ rendering never needs Google Fonts at request time. See [design notes](docs/DESI
 5. Do not place personal data or secrets in committed fixtures.
 
 The sample playlist has nine slides: clock/weather, appointments, one overview and
-one disk page per mock host (Atlas, Orion, Vega), and **OpenAI / z.ai**
-usage limits. OpenAI can use the real Codex/ChatGPT plan quota when
+one disk page per mock host (Atlas, Orion, Vega), and **usage limits** for
+OpenAI, z.ai and Claude. OpenAI can use the real Codex/ChatGPT plan quota when
 `OBG_KD_OPENAI_*` is configured; z.ai can use the real GLM Coding Plan quota when
-`OBG_KD_ZAI_API_KEY` is set; otherwise each stays fictional. Each provider shows
-used percentages for a five-hour and a weekly window, with reset times. These are
-not token counts or monetary costs.
+`OBG_KD_ZAI_API_KEY` is set; Claude can use the real Claude Code plan quota when
+`OBG_KD_CLAUDE_ACCESS_TOKEN` is set; otherwise each stays fictional. The usage
+slide adapts to two, three or four providers (wide cards, compact columns or a
+compact 2×2 grid). Each provider shows used percentages for a five-hour and a
+weekly window, with reset times. These are not token counts or monetary costs.
 
 ## Dynamic API
 
@@ -340,7 +342,7 @@ origin, without a path prefix, for `OBG_KD_DO_URL`; the client addresses `/snaps
 | `OBG_KD_STATE` | State | Non-secret native DO class binding |
 | `OBG_KD_GOOGLE_*`, `OBG_KD_OAUTH_ENCRYPTION_KEY` | State | OAuth configuration and external encryption key |
 | `OBG_KD_WEATHER_ENABLED` | State | Enable/disable scheduled weather requests |
-| `OBG_KD_OPENAI_*`, `OBG_KD_ZAI_*` | Web | Direct consumption-provider credentials/settings |
+| `OBG_KD_OPENAI_*`, `OBG_KD_ZAI_*`, `OBG_KD_CLAUDE_*` | Web | Direct consumption-provider credentials/settings |
 
 Azion runtime variables are account-wide: "consumed by" describes code usage,
 not secret isolation between Functions. Distinct API-key names prevent the web
@@ -375,7 +377,8 @@ No Amazon firmware modifications are part of this repository.
 
 See [package architecture](docs/ARCHITECTURE.md), [weather synchronization](docs/WEATHER.md),
 [Google Calendar](docs/GOOGLE_CALENDAR.md),
-[OpenAI plan usage](docs/OPENAI.md) and [z.ai plan usage](docs/ZAI.md).
+[OpenAI plan usage](docs/OPENAI.md), [z.ai plan usage](docs/ZAI.md) and
+[Claude plan usage](docs/CLAUDE.md).
 
 ## Contributing
 

@@ -61,6 +61,11 @@
   API key in the `Authorization` header, without cache/persistence. Never expose
   the key to the browser, Kindle, fixtures, logs or URLs. Fall back to labelled
   fixtures on failure.
+- Claude plan usage uses the server-side Claude Code OAuth usage endpoint with a
+  Bearer access token and the required beta header, without cache/persistence.
+  Never expose the token to the browser, Kindle, fixtures, logs or URLs. Fall
+  back to labelled fixtures on failure.
+- The usage slide renders 2, 3 or 4 provider cards inside the 800 × 600 frame.
 - Preserve 800 × 600 landscape output, BlockFrame visual rules, and 30-second host slides.
 
 ## Validation

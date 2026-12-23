@@ -25,7 +25,9 @@ This project adapts its video-frame composition to the Kindle Touch's landscape
 - Homelab: one host per overview with CPU sparkline, numerical memory and network.
 - Storage: four-by-two disk grid, usage rings, paths, capacities and inverted warnings;
   additional pages are generated for hosts with more than eight volumes.
-- Usage: two provider frames with five-hour and weekly windows.
+- Usage: adapts to provider count — two wide frames, three compact narrow
+  frames, or four compact frames in a 2×2 grid — each with five-hour and weekly
+  windows.
 - Fixed image size, dedicated header/body/footer heights, no viewport-relative units.
 - Keep shadows inside the image and give content enough room independently of decorations.
 - All fixture values are explicit demo data, not real provider claims.

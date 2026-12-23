@@ -18,9 +18,10 @@ OBG_KD_PUBLIC_ORIGIN=http://localhost:3000
 ```
 
 Configure the separate DO Function using [PERSISTENCE.md](PERSISTENCE.md).
-Weather/Google credentials belong to that Function; OpenAI/z.ai credentials
-remain on Next.js. See [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md), [WEATHER.md](WEATHER.md),
-[OPENAI.md](OPENAI.md) and [ZAI.md](ZAI.md).
+Weather/Google credentials belong to that Function; OpenAI/z.ai/Claude
+credentials remain on Next.js. See [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md),
+[WEATHER.md](WEATHER.md), [OPENAI.md](OPENAI.md), [ZAI.md](ZAI.md) and
+[CLAUDE.md](CLAUDE.md).
 
 Restart the local app after configuring environment variables. Never publish these
 example values as real credentials. Empty DO state has no initial hosts and shows

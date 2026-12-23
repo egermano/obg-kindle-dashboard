@@ -12,7 +12,7 @@ packages/dashboard/src/
     storage/            StorageSlide and its feature-specific DiskCard
     usage/              UsageSlide
     registry.tsx        Typed kind → renderer adapters
-  providers/            External weather, OpenAI and z.ai plan DTO adapters, independent of the UI
+  providers/            External weather, OpenAI, z.ai and Claude plan DTO adapters, independent of the UI
   settings.ts           Dimensions and display defaults
   theme.ts              Shared visual tokens
   playlist.ts           Entity-driven slide creation, pagination and manifest
@@ -31,8 +31,8 @@ Its single named object owns telemetry, provider snapshots and encrypted OAuth
 credentials. See [persistence](PERSISTENCE.md) and [Google setup](GOOGLE_CALENDAR.md).
 
 Public package entrypoints include `/types`, `/components`, `/theme`, `/catalog`,
-`/playlist`, `/fixtures`, `/slides`, `/telemetry`, `/open-meteo`, `/openai-usage`
-and `/zai-usage`.
+`/playlist`, `/fixtures`, `/slides`, `/telemetry`, `/open-meteo`, `/openai-usage`,
+`/zai-usage` and `/claude-usage`.
 
 ## Extend
 
