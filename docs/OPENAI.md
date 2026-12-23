@@ -21,18 +21,16 @@ ChatGPT plan windows shown on this slide, so it is not used here.
 
 ## Configuration
 
-Local development, using the login already created by `codex login`:
-
-```dotenv
-OBG_KD_OPENAI_AUTH_FILE=/home/you/.codex/auth.json
-```
-
-Deployment, using server-side secrets copied from `auth.json`:
+Server-side secrets (the edge slide route cannot read local files):
 
 ```dotenv
 OBG_KD_OPENAI_ACCESS_TOKEN=...
 OBG_KD_OPENAI_ACCOUNT_ID=...
 ```
+
+Copy them from the `auth.json` written by `codex login` and rotate after expiry
+or revocation. The removed `OBG_KD_OPENAI_AUTH_FILE` file path no longer works:
+reading local files is incompatible with the serverless runtime.
 
 `OBG_KD_OPENAI_ENABLED=false` disables the provider and always renders fixtures
 (the E2E suite uses this). With no credential configured, the slide also stays

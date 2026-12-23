@@ -1,8 +1,6 @@
 import { ImageResponse } from "next/og";
 import { dashboard, playlistFor, mock } from "@obg/dashboard";
 import { Slide } from "@obg/dashboard/slides";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { repository } from "../../../../lib/repository";
 import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/access";
 import { snapshot, applySnapshot } from "../../../../lib/durable";
@@ -11,11 +9,21 @@ import type { Server } from "@obg/dashboard";
 import { currentOpenAIUsage, openAIUsageConfigured, OpenAIUsageError } from "../../../../lib/openai-usage";
 import { currentZaiUsage, zaiUsageConfigured, ZaiUsageError } from "../../../../lib/zai-usage";
 
-const fonts = Promise.all([
-  readFile(join(process.cwd(), "public/fonts/Inter-Black.ttf")),
-  readFile(join(process.cwd(), "public/fonts/NotoSans-Bold.ttf")),
-  readFile(join(process.cwd(), "public/fonts/SpaceGrotesk-SemiBold.ttf")),
-]);
+// The serverless runtime has no project filesystem and cannot instantiate
+// multi-megabyte embedded literals. Fonts live in the static asset bucket
+// and are loaded once per isolate, fully in memory afterwards.
+const FONT_FILES = ["Inter-Black.ttf", "NotoSans-Bold.ttf", "SpaceGrotesk-SemiBold.ttf"] as const;
+type Fonts = [ArrayBuffer, ArrayBuffer, ArrayBuffer];
+const fontStore = globalThis as typeof globalThis & { __obgFonts?: Map<string, Promise<Fonts>> };
+function loadFonts(origin: string): Promise<Fonts> {
+  const cache = (fontStore.__obgFonts ??= new Map());
+  cache.get(origin) ?? cache.set(origin, Promise.all(FONT_FILES.map(async (file) => {
+    const response = await fetch(new URL(`/fonts/${file}`, origin), { cache: "no-store" });
+    if (!response.ok) throw new Error(`FONT_HTTP_${response.status}`);
+    return response.arrayBuffer();
+  })) as Promise<Fonts>);
+  return cache.get(origin)!;
+}
 
 export const runtime = "nodejs";
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -25,14 +33,14 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const started = Date.now();
   log("slide.request.started", { requestId });
   try {
-    return await renderSlide((await context.params).id, requestId, started);
+    return await renderSlide((await context.params).id, requestId, started, new URL(request.url).origin);
   } catch (error) {
     log("slide.request.failed", { requestId, durationMs: Date.now() - started, error });
     return Response.json({ error: "Slide temporarily unavailable", requestId }, { status: 503, headers: privateHeaders });
   }
 }
 
-async function renderSlide(id: string, requestId: string, started: number) {
+async function renderSlide(id: string, requestId: string, started: number, origin: string) {
   let servers: Server[] = [];
   const data = { ...mock, servers };
   const now = new Date();
@@ -47,7 +55,7 @@ async function renderSlide(id: string, requestId: string, started: number) {
   const slide = playlist.find((slide) => slide.id === id);
   if (!slide && data.serverMessage) return Response.json({ error: "Telemetry temporarily unavailable" }, { status: 503, headers: privateHeaders });
   if (!slide) return Response.json({ error: "Unknown slide" }, { status: 404, headers: privateHeaders });
-  const [display, body, labels] = await fonts;
+  const [display, body, labels] = await loadFonts(origin);
   log("slide.fonts.loaded", { requestId });
   if (slide.kind === "tokens") {
     // Each provider fails independently; one unavailable plan must not hide

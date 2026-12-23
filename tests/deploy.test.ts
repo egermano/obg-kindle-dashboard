@@ -147,6 +147,15 @@ test("CLI build guard rejects missing named exports and native imports before pu
   ]) assert.equal(check(invalid).errors.length, 1);
   assert.equal(onEnd({ errors: [], metafile: undefined }).errors.length, 1);
 });
+test("slide rendering loads fonts from static assets in memory, never the filesystem", async () => {
+  const route = await readFile(new URL("../apps/web/app/api/slides/[id]/route.tsx", import.meta.url), "utf8");
+  assert.equal(/node:fs|readFile\(/.test(route), false, "slide route must not read the filesystem at runtime");
+  assert.match(route, /loadFonts\(origin\)/);
+  assert.match(route, /new URL\(request\.url\)\.origin/);
+  for (const file of ["Inter-Black.ttf", "NotoSans-Bold.ttf", "SpaceGrotesk-SemiBold.ttf"]) {
+    await assert.doesNotReject(() => readFile(new URL(`../apps/web/public/fonts/${file}`, import.meta.url)));
+  }
+});
 test("State smoke tests anonymous denial then authenticated native object access without writes", async (t) => {
   const env = envFor();
   let calls = 0;
