@@ -206,6 +206,9 @@ demo sender. The UI refreshes the manifest every 15 seconds without a page reloa
 
 ## Kindle client
 
+See the [Kindle Touch setup and continuous-use guide](docs/KINDLE.md). To add
+real hosts to the private dashboard, see the [Linux telemetry collector](docs/TELEMETRY.md).
+
 `apps/kindle/dashboard.sh` is a manually launched prototype, **not an installer**.
 It refreshes the remote manifest between slides, downloads the current PNGs,
 validates signatures and landscape dimensions, caches them, and calls a
