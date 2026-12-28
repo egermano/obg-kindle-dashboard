@@ -26,7 +26,7 @@ export default {
   storage: [
     {
       name: 'obg-kindle-dashboard',
-      prefix: '20261221230642',
+      prefix: '20261223185250',
       dir: './.edge/assets',
       workloadsAccess: 'read_write'
     }
@@ -38,7 +38,7 @@ export default {
       type: 'storage',
       attributes: {
         bucket: 'obg-kindle-dashboard',
-        prefix: '20261221230642'
+        prefix: '20261223185250'
       }
     }
   ],
@@ -49,7 +49,7 @@ export default {
       bindings: {
         storage: {
           bucket: 'obg-kindle-dashboard',
-          prefix: '20261221230642'
+          prefix: '20261223185250'
         }
       }
     }
