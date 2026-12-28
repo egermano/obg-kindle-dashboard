@@ -35,6 +35,8 @@ is not implemented.
 
 ## POST /api/telemetry
 
+For real Linux hosts, see the [collector installation guide](TELEMETRY.md).
+
 Requires `Content-Type: application/json` and `X-API-Key` matching `OBG_KD_API_KEY`.
 
 ```json

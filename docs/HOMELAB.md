@@ -1,14 +1,15 @@
 # Homelab slides
 
 Each host contributes an overview immediately followed by its storage pages.
-Add or edit hosts under `mock.servers` in `packages/dashboard/src/config.ts`.
+To register real hosts in the private dashboard, install the
+[Linux telemetry collector](TELEMETRY.md). The public demo remains fictional.
 
 ## Overview
 
 - CPU: current percent and a 12-sample sparkline on a fixed 0–100% scale.
 - Memory: used percent, used/total capacity and free capacity.
 - Network: current upload and download, **MB/s**, not Mbps or cumulative traffic.
-- Host name, status and demo collection time. All readings remain fictional.
+- Host name, status and collection time.
 
 ## Disks
 
@@ -22,5 +23,5 @@ Add or edit hosts under `mock.servers` in `packages/dashboard/src/config.ts`.
 - Capacities use decimal units: 1000 GB = 1 TB. Collectors will need to normalize
   bytes to these units, or explicitly introduce GiB/TiB consistently.
 
-The data source should report mounted volumes once, without duplicate container
-bind mounts. No real collection or provider credentials are implemented yet.
+The Linux collector reports local mounted volumes without duplicate bind
+mounts. The [telemetry API](API.md) also accepts snapshots from other collectors.
