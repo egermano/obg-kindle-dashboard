@@ -1,7 +1,7 @@
 import type { Env, Storage, Snapshot, ProviderState, AgendaData, TokenSet, StoredServer } from "./contracts.ts";
 import type { WeatherData } from "../../../packages/dashboard/src/domain/types.ts";
 import { validateTelemetry, serverFromTelemetry, withFreshness, type Telemetry } from "../../../packages/dashboard/src/telemetry.ts";
-import { fetchWeather } from "../../../packages/dashboard/src/providers/open-meteo.ts";
+import { fetchWeather, weatherLocation } from "../../../packages/dashboard/src/providers/open-meteo.ts";
 import { agendaDay } from "../../../packages/dashboard/src/domain/agenda.ts";
 import { digest, randomSecret, seal, unseal } from "./secrets.ts";
 import { GOOGLE_SCOPES, googleConfig, exchangeCode, refreshToken, fetchAgenda } from "./google.ts";
@@ -57,7 +57,7 @@ export class DashboardState {
       connection: { connected: !!tokens, needsAuthorization: needsAuthorization ?? false }, nextAlarm };
   }
   async startOAuth(browserSecret: string) {
-    const { clientId, redirectUri } = googleConfig(this.env);
+    const { clientId, redirectUri, workspaceDomain } = googleConfig(this.env);
     const state = randomSecret();
     const verifier = randomSecret();
     const nonce = randomSecret();
@@ -75,8 +75,9 @@ export class DashboardState {
     url.search = new URLSearchParams({
       client_id: clientId, redirect_uri: redirectUri, response_type: "code",
       scope: GOOGLE_SCOPES.join(" "), access_type: "offline", prompt: "consent select_account",
-      hd: "egermano.com", state, nonce, code_challenge: await digest(verifier), code_challenge_method: "S256",
+      state, nonce, code_challenge: await digest(verifier), code_challenge_method: "S256",
     }).toString();
+    if (workspaceDomain) url.searchParams.set("hd", workspaceDomain);
     return { url: url.toString() };
   }
   async completeOAuth(state: string, code: string, browserSecret: string, runId: string) {
@@ -166,7 +167,7 @@ export class DashboardState {
     try {
       if (this.env.OBG_KD_WEATHER_ENABLED === "false") throw new OperationError("WEATHER_DISABLED");
       log("weather.refresh.started", { runId });
-      const data = await fetchWeather({ latitude: -23.55, longitude: -46.63, timezone: "America/Sao_Paulo" }, undefined,
+      const data = await fetchWeather(weatherLocation(this.env.OBG_KD_WEATHER_LOCATION), undefined,
         (url, init) => providerRequest(url as string | URL, init ?? {}, "open-meteo", runId));
       await this.storage.put("weather", { data, updatedAt: new Date().toISOString(), attemptedAt: new Date().toISOString() });
       log("weather.persisted", { runId });

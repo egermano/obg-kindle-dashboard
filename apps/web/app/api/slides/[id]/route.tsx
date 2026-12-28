@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { dashboard, playlistFor, mock } from "@obg/dashboard";
 import { Slide } from "@obg/dashboard/slides";
 import { repository } from "../../../../lib/repository";
+import { slideEnabled } from "../../../../lib/slides";
 import { authorizeApi, dashboardId, privateHeaders } from "../../../../lib/access";
 import { snapshot, applySnapshot } from "../../../../lib/durable";
 import { log } from "../../../../../durable/src/log.ts";
@@ -52,7 +53,7 @@ async function renderSlide(id: string, requestId: string, started: number, origi
     try { servers = await repository(requestId).list(dashboardId()); data.servers = servers; }
     catch (error) { log("slide.telemetry.failed", { requestId, error }); data.serverMessage = "Não foi possível consultar o DO. Tente novamente."; }
   }
-  const playlist = playlistFor(servers, data.agendaStatus ? data.agenda : []);
+  const playlist = playlistFor(servers, data.agendaStatus ? data.agenda : []).filter(slideEnabled());
   const slide = playlist.find((slide) => slide.id === id);
   if (!slide && data.serverMessage) return Response.json({ error: "Telemetry temporarily unavailable" }, { status: 503, headers: privateHeaders });
   if (!slide) return Response.json({ error: "Unknown slide" }, { status: 404, headers: privateHeaders });

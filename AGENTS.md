@@ -50,8 +50,9 @@
 - One recurring DO alarm per dashboard refreshes weather and Google Calendar
   every 600 seconds; slides only read persisted results. Preserve last good data
   on failure and label stale/partial/missing states; never persist fixtures.
-- Google OAuth permits only verified identities with exact `hd=egermano.com`
-  and an `@egermano.com` email. Persist tokens encrypted in the DO; the encryption
+- Google OAuth requires a verified identity and email. When a Workspace domain
+  is configured, verify both `hd` and the exact email domain on the server.
+  Persist tokens encrypted in the DO; the encryption
   key and OAuth client secret remain external server secrets. Never log tokens,
   codes, callback query strings, calendar titles, participants or payloads.
 - OpenAI plan usage uses the server-side Codex/ChatGPT quota endpoint directly

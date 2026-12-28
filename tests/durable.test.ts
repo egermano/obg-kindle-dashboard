@@ -67,27 +67,30 @@ test("tokens are encrypted, context-bound and require external key", async () =>
   await assert.rejects(seal({}, undefined, "dashboard:test"));
 });
 test("domain validation rejects suffix lookalikes, missing Workspace claim and unverified identity", () => {
-  const valid = { nonce: "nonce", sub: "subject", hd: "egermano.com", email: "user@egermano.com", email_verified: true };
-  assert.equal(validateIdentity(valid, "nonce"), "subject");
+  const domain = "workspace.example";
+  const valid = { nonce: "nonce", sub: "subject", hd: domain, email: `user@${domain}`, email_verified: true };
+  assert.equal(validateIdentity(valid, "nonce", domain), "subject");
   for (const override of [
-    { hd: undefined }, { hd: "other.com" }, { hd: "sub.egermano.com" },
-    { email: "user@egermano.com.attacker.example" }, { email: "user@other.com" },
+    { hd: undefined }, { hd: "other.com" }, { hd: `sub.${domain}` },
+    { email: `user@${domain}.other.example` }, { email: "user@other.com" },
     { email_verified: false }, { nonce: "wrong" }, { sub: "" },
-  ]) assert.throws(() => validateIdentity({ ...valid, ...override }, "nonce"), OperationError);
+  ]) assert.throws(() => validateIdentity({ ...valid, ...override }, "nonce", domain), OperationError);
+  assert.throws(() => validateIdentity({ ...valid, email_verified: false }, "nonce"), OperationError);
 });
 test("OAuth flow verifies signed Google identity, persists encrypted tokens and consumes state once", async (t) => {
-  const env = envFor();
+  const domain = "workspace.example";
+  const env = { ...envFor(), OBG_KD_GOOGLE_WORKSPACE_DOMAIN: " Workspace.Example " };
   const store = new MemoryStorage();
   const state = new DashboardState(store, env);
   const browser = randomSecret();
   const authorization = new URL((await state.startOAuth(browser)).url);
-  assert.equal(authorization.searchParams.get("hd"), "egermano.com");
+  assert.equal(authorization.searchParams.get("hd"), domain);
   assert.equal(authorization.searchParams.get("code_challenge_method"), "S256");
   let challenge = authorization.searchParams.get("code_challenge");
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const jwk = { ...await exportJWK(publicKey), kid: "test-key", alg: "RS256" };
   let token = await new SignJWT({ nonce: authorization.searchParams.get("nonce"), email_verified: true,
-    hd: "egermano.com", email: "user@egermano.com" }).setProtectedHeader({ alg: "RS256", kid: "test-key" })
+     hd: domain, email: `user@${domain}` }).setProtectedHeader({ alg: "RS256", kid: "test-key" })
     .setIssuer("https://accounts.google.com").setAudience(env.OBG_KD_GOOGLE_CLIENT_ID)
     .setSubject("test-subject").setIssuedAt().setExpirationTime("5m").sign(privateKey);
   const access = randomSecret(), refresh = randomSecret();
@@ -117,7 +120,7 @@ test("OAuth flow verifies signed Google identity, persists encrypted tokens and 
     const attempt = new URL((await state.startOAuth(browser)).url);
     challenge = attempt.searchParams.get("code_challenge");
     token = await new SignJWT({
-      nonce: attempt.searchParams.get("nonce"), email_verified: true, hd: "egermano.com", email: "user@egermano.com",
+      nonce: attempt.searchParams.get("nonce"), email_verified: true, hd: domain, email: `user@${domain}`,
       iss: "https://accounts.google.com", aud: env.OBG_KD_GOOGLE_CLIENT_ID, sub: "subject",
       iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300, ...override,
     }).setProtectedHeader({ alg: "RS256", kid: "test-key" }).sign(privateKey);
@@ -127,10 +130,23 @@ test("OAuth flow verifies signed Google identity, persists encrypted tokens and 
   challenge = forgedAttempt.searchParams.get("code_challenge");
   const otherKeys = await generateKeyPair("RS256");
   token = await new SignJWT({
-    nonce: forgedAttempt.searchParams.get("nonce"), email_verified: true, hd: "egermano.com", email: "user@egermano.com",
+    nonce: forgedAttempt.searchParams.get("nonce"), email_verified: true, hd: domain, email: `user@${domain}`,
   }).setProtectedHeader({ alg: "RS256", kid: "test-key" }).setIssuer("https://accounts.google.com")
     .setAudience(env.OBG_KD_GOOGLE_CLIENT_ID).setSubject("subject").setIssuedAt().setExpirationTime("5m").sign(otherKeys.privateKey);
   await assert.rejects(state.completeOAuth(forgedAttempt.searchParams.get("state")!, "code", browser, "run"), /signature verification failed/);
+  for (const domain of [undefined, "  "]) {
+    const personal = new DashboardState(new MemoryStorage(), { ...env, OBG_KD_GOOGLE_WORKSPACE_DOMAIN: domain });
+    const attempt = new URL((await personal.startOAuth(browser)).url);
+    assert.equal(attempt.searchParams.has("hd"), false);
+    challenge = attempt.searchParams.get("code_challenge");
+    token = await new SignJWT({
+      nonce: attempt.searchParams.get("nonce"), email_verified: true, email: "user@gmail.com",
+    }).setProtectedHeader({ alg: "RS256", kid: "test-key" })
+      .setIssuer("https://accounts.google.com").setAudience(env.OBG_KD_GOOGLE_CLIENT_ID)
+      .setSubject("personal-subject").setIssuedAt().setExpirationTime("5m").sign(privateKey);
+    await personal.completeOAuth(attempt.searchParams.get("state")!, "code", browser, "run");
+    assert.equal((await personal.snapshot()).connection.connected, true);
+  }
 });
 test("expired/cancelled OAuth attempts cannot connect and disconnect cleans credentials on revocation outage", async (t) => {
   const env = envFor();

@@ -110,9 +110,10 @@ test("preflight refuses missing settings, unsafe origins, first deploy and overl
 });
 test("State is an initialized CLI project with a native ESM entry and no asset storage", async () => {
   const metadata = JSON.parse(await readFile(new URL("../apps/durable/azion/azion.json", import.meta.url), "utf8"));
-  assert.equal(metadata.name, "obg-kindle-dashboard-state");
+  assert.equal(metadata.name, stateConfig.functions[0].name);
   assert.equal(metadata.preset, "typescript");
-  assert.ok(metadata.function[0].id > 0, "State metadata must keep the deployed Function ID");
+  if (metadata["not-first-run"]) assert.ok(metadata.function[0].id > 0);
+  else assert.equal(metadata.application.id, 0);
   assert.equal(stateConfig.build.entry, "src/worker.ts");
   const base = { external: ["existing"] };
   const extended = stateConfig.build.extend(base);

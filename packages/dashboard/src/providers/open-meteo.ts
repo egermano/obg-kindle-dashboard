@@ -4,6 +4,17 @@ import { describeWeatherCode } from "../domain/wmo.ts";
 const forecastEndpoint = "https://api.open-meteo.com/v1/forecast";
 export class WeatherProviderError extends Error {}
 
+export function weatherLocation(value?: string) {
+  const parts = (value?.trim() || "São Paulo,-23.55,-46.63,America/Sao_Paulo").split(",").map(s => s.trim());
+  const [city, lat, lon, timezone] = parts;
+  const coordinate = (s: string, bound: number) => /^-?\d+(\.\d+)?$/.test(s) && Math.abs(Number(s)) <= bound;
+  if (parts.length !== 4 || !city || city.length > 36 || !coordinate(lat, 90) || !coordinate(lon, 180) || !timezone)
+    throw new WeatherProviderError("Invalid weather location");
+  try { new Intl.DateTimeFormat("pt-BR", { timeZone: timezone }); }
+  catch { throw new WeatherProviderError("Invalid weather timezone"); }
+  return { city, latitude: Number(lat), longitude: Number(lon), timezone };
+}
+
 type CurrentPayload = {
   time?: unknown; temperature_2m?: unknown; relative_humidity_2m?: unknown; weather_code?: unknown;
 };
@@ -14,7 +25,7 @@ type DailyPayload = {
 
 // Requests stay on the server. No Open-Meteo call ever happens from a device or browser.
 export async function fetchWeather(
-  location: { latitude: number; longitude: number; timezone: string },
+  location: { city?: string; latitude: number; longitude: number; timezone: string },
   signal?: AbortSignal,
   request: typeof fetch = fetch,
 ): Promise<WeatherData> {
@@ -75,7 +86,7 @@ export async function fetchWeather(
     high: Math.round(highs[0]),
     rain: Math.round(Math.max(0, Math.min(100, rain))),
     forecast,
-    city: "São Paulo",
+    city: location.city ?? "São Paulo",
     sampledAt: new Date(Date.parse(`${current.time}Z`) - offset * 1000).toISOString(),
     source: "open-meteo",
   };
