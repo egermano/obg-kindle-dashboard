@@ -53,13 +53,15 @@ No mesmo diretório privado, crie `web.key` com um editor (`vi web.key`, se
 disponível). Coloque **somente** a chave `OBG_KD_API_KEY` na primeira linha.
 Não a coloque na URL, no histórico nem na partição USB. A chave web dá
 acesso de leitura **e escrita**. Não use a chave State ou o token da Azion.
+Antes de executar, substitua `https://dashboard.example` pela origem HTTPS
+da **sua aplicação Web**, sem `/dashboard` ou barra final.
 
 ```sh
 chmod 600 web.key
 
 cat >run.sh <<'EOF'
 #!/bin/sh
-export OBG_KD_BASE_URL='https://obg-kindle-dashboard.azion.app'
+export OBG_KD_BASE_URL='https://dashboard.example'
 export OBG_KD_API_KEY_FILE=/var/local/obg-dashboard/web.key
 export OBG_KD_STATE_DIR=/var/local/obg-dashboard/cache
 export OBG_KD_DISPLAY_COMMAND=/var/local/obg-dashboard/display.sh
@@ -69,8 +71,7 @@ chmod 700 run.sh
 sh run.sh --once
 ```
 
-Substitua a URL pela origem HTTPS do seu painel, se for diferente. Confira
-se a imagem apareceu; um código de saída zero não comprova a exibição.
+Confira se a imagem apareceu; um código de saída zero não comprova a exibição.
 Em caso de erro TLS, confira data/hora, certificados CA e versão do `curl`.
 Não use `curl -k` nem envie a chave por HTTP. Se houver `401`, confira a
 chave web. Sem rede, o cliente reaproveita telas já baixadas; a primeira

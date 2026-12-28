@@ -1,27 +1,15 @@
-# Homelab slides
+# Servidores e discos
 
-Each host contributes an overview immediately followed by its storage pages.
-To register real hosts in the private dashboard, install the
-[Linux telemetry collector](TELEMETRY.md). The public demo remains fictional.
+Instale o [coletor Linux](TELEMETRY.md) ou use a [API](API.md). Cada host
+gera uma visão geral seguida de uma página para cada oito volumes.
+Sem volumes, aparece apenas a visão geral. Cada página dura 30 segundos.
 
-## Overview
+A visão geral exibe CPU e histórico das últimas 12 amostras em escala
+de 0 a 100%, memória usada, livre e total, upload e download em **MB/s**,
+nome e horário. Após 60 segundos sem nova amostra, o servidor aparece
+como OFFLINE e preserva as últimas leituras.
 
-- CPU: current percent and a 12-sample sparkline on a fixed 0–100% scale.
-- Memory: used percent, used/total capacity and free capacity.
-- Network: current upload and download, **MB/s**, not Mbps or cumulative traffic.
-- Host name, status and collection time.
-
-## Disks
-
-- Up to eight mounted volumes per page, four columns and two rows.
-- Ring fill represents used percentage; the center shows the number and total capacity.
-- Path beneath the ring; used / total capacity at the bottom.
-- At 90% or above, the card is inverted with an additional `!` marker.
-- More than eight volumes automatically creates additional playlist pages.
-- Paths wrap at slash boundaries when possible. Very long paths truncate after
-  two lines; full paths remain available in source fixtures.
-- Capacities use decimal units: 1000 GB = 1 TB. Collectors will need to normalize
-  bytes to these units, or explicitly introduce GiB/TiB consistently.
-
-The Linux collector reports local mounted volumes without duplicate bind
-mounts. The [telemetry API](API.md) also accepts snapshots from other collectors.
+Os discos usam quatro colunas e duas linhas. Cada anel indica o percentual
+usado. Com 90% ou mais, o cartão inverte o contraste e exibe `!`.
+Caminhos longos podem ser abreviados. O coletor evita duplicar montagens.
+Use GB decimais ao integrar outro coletor.

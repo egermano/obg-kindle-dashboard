@@ -23,7 +23,7 @@ sudo bash telemetry.sh install
 ```
 
 Informe a origem HTTPS da **aplicação web**, por exemplo
-`https://obg-kindle-dashboard.azion.app`, e a chave `OBG_KD_API_KEY` quando
+`https://dashboard.example` (substitua pelo seu domínio), e a chave `OBG_KD_API_KEY` quando
 solicitado. A chave não aparece ao digitar. Não use o endpoint State, a chave
 `OBG_KD_DO_API_KEY` nem o token de administração da Azion.
 

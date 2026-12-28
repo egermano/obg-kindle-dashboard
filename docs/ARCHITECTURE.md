@@ -1,47 +1,42 @@
-# Dashboard package
+# Arquitetura
 
-```text
-packages/dashboard/src/
-  domain/               React-free types, formatting, slide catalog, WMO labels
-  fixtures/             Explicit fictional data; not read by individual slide components
-  components/           Stack, Frame, Badge, Heading, SlideCanvas, Meter, Sparkline, UsageRing
-  slides/
-    weather/            WeatherSlide
-    agenda/             AgendaSlide
-    servers/            ServerOverviewSlide
-    storage/            StorageSlide and its feature-specific DiskCard
-    usage/              UsageSlide
-    registry.tsx        Typed kind → renderer adapters
-  providers/            External weather, OpenAI, z.ai and Claude plan DTO adapters, independent of the UI
-  settings.ts           Dimensions and display defaults
-  theme.ts              Shared visual tokens
-  playlist.ts           Entity-driven slide creation, pagination and manifest
-  slides.tsx            Thin renderer orchestration + shared canvas
-  config.ts             Compatibility exports; no implementation
+Cada painel usa duas aplicações na Azion. A **Web** adapta o Next.js com
+OpenNext. O **State** exporta `DashboardObject` diretamente como classe nativa,
+sem depender do código gerado pelo adaptador Web.
+
+```mermaid
+flowchart LR
+    Kindle -->|manifesto e PNG| Web
+    Navegador --> Web
+    Coletores -->|telemetria| Web
+    Web -->|HTTPS autenticado| State
+    Web -->|arquivos estáticos| Storage
+    State -->|getByName| DO[(DashboardObject)]
+    DO -->|alarme de 10 min| Provedores[Open-Meteo e Google Agenda]
+    Web -->|por imagem de uso| Cotas[OpenAI, z.ai e Claude]
 ```
 
-Components receive explicit typed props. They do not read environment variables,
-call APIs or access persistence. Runtime API auth and the authenticated DO client
-live in `apps/web/lib`; persistent state, scheduled providers and Google OAuth
-live in `apps/durable/src`. The public demo injects fixtures; private routes inject
-repository/provider data into the same renderers.
+Cada serviço tem uma Workload (endereço HTTPS), um Deployment ativo que
+seleciona uma Application, uma Function e sua instância. A Web também usa
+um bucket e um conector para arquivos estáticos. O objeto e o alarme pertencem
+ao State. Adicionar hosts ou páginas não exige novas aplicações.
 
-`apps/durable` is a separate native Azion Function, not an OpenNext bundle patch.
-Its single named object owns telemetry, provider snapshots and encrypted OAuth
-credentials. See [persistence](PERSISTENCE.md) and [Google setup](GOOGLE_CALENDAR.md).
+| Diretório | Responsabilidade |
+| --- | --- |
+| `apps/web/app` | Demonstração, painel privado, rotas, autenticação e PNGs |
+| `apps/web/lib` | Cliente do State, filtros de slides e consultas de uso |
+| `apps/durable/src` | Telemetria, OAuth, sincronização e persistência |
+| `apps/kindle` | Cliente POSIX que baixa, valida e exibe as imagens |
+| `packages/dashboard/src/domain` | Tipos, catálogo, formatação e paginação sem React |
+| `packages/dashboard/src/components` | Primitivas visuais compartilhadas |
+| `packages/dashboard/src/slides` | Componentes por tipo e registro dos renderizadores |
+| `packages/dashboard/src/providers` | Conversão e validação das respostas externas |
+| `packages/dashboard/src/fixtures` | Exemplos fictícios |
+| `tests` | Testes unitários e de contratos |
 
-Public package entrypoints include `/types`, `/components`, `/theme`, `/catalog`,
-`/playlist`, `/fixtures`, `/slides`, `/telemetry`, `/open-meteo`, `/openai-usage`,
-`/zai-usage` and `/claude-usage`.
+O navegador renderiza a demonstração localmente. As rotas privadas usam a
+mesma biblioteca para produzir PNGs. A Web carrega fontes dos arquivos
+estáticos e as mantém em memória. Os dados de uso não passam pelo State.
 
-## Extend
-
-1. Add/extend domain data types and explicit demo fixtures.
-2. Add a component under `slides/<kind>/`, composed from shared primitives.
-3. Add serializable metadata/duration in `domain/slide-catalog.ts`.
-4. Register the typed renderer in `slides/registry.tsx`.
-5. Add a playlist entry/builder and tests. TypeScript checks registry completeness.
-6. Re-run PNG E2E tests and inspect landscape output.
-
-Adding a host or disks is **not** a new slide kind: telemetry and the existing
-playlist builders handle those without source changes or client configuration.
+Veja a [API](API.md), a [persistência](PERSISTENCE.md) e a
+[skill para criar slides](../.agents/skills/criar-slide/SKILL.md).

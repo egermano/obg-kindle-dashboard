@@ -1,14 +1,22 @@
-# Contributing
+# Como contribuir
 
-Start with the README and run tests, typecheck and build before proposing a change.
-Keep providers separate from slide rendering; never commit credentials or personal data.
-Label fixtures clearly. New slides should work at 800 × 600, in grayscale, without
-depending on animations, network-loaded fonts, or browser-only layout features.
+Comece pela [arquitetura](docs/ARCHITECTURE.md). Ao criar slides, siga o
+[padrão visual](docs/DESIGN.md) e a [skill](.agents/skills/criar-slide/SKILL.md).
+Use dados fictícios e não inclua credenciais nem IDs de infraestrutura do seu fork.
 
-Hardware changes must be opt-in, reversible and documented with the exact model,
-firmware and recovery procedure. Do not assume commands tested on a Paperwhite work
-on a Kindle Touch. Include screenshots and device test results when available.
+Na raiz, com a [CLI da Azion configurada](docs/DEPLOYMENT.md):
 
-Contributions are licensed under the project's MIT license.
-All slides use landscape orientation: 800 × 600. Device framebuffer rotation must be
-verified independently; do not assume image dimensions alone rotate the physical panel.
+```sh
+pnpm test
+pnpm typecheck
+pnpm build
+pnpm test:e2e
+pnpm --filter @obg/kindle check
+```
+
+Para mudanças no State, rode também `pnpm test:azion`. Descreva o que testou
+e inclua o PNG real para mudanças visuais. Alterações no aparelho devem ser
+opcionais e reversíveis. Informe modelo, firmware e procedimento de recuperação.
+Relate vulnerabilidades conforme [SECURITY.md](SECURITY.md).
+
+As contribuições seguem a [licença MIT](LICENSE).
