@@ -9,6 +9,7 @@ export type Env = {
   OBG_KD_GOOGLE_REDIRECT_URI?: string;
   OBG_KD_OAUTH_ENCRYPTION_KEY?: string;
   OBG_KD_WEATHER_ENABLED?: string;
+  OBG_KD_WEATHER_LOCATION?: string;
 };
 export interface Storage {
   get<T>(key: string): Promise<T | undefined>;

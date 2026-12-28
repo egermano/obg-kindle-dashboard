@@ -1,17 +1,21 @@
-# Weather synchronization
+# Relógio e clima
 
-The native DO Function calls Open-Meteo for fixed São Paulo coordinates
-(-23.55, -46.63), server-side only. Location never comes from request input.
-`OBG_KD_WEATHER_ENABLED=false` on that Function disables provider requests.
+Defina `OBG_KD_WEATHER_LOCATION` no **State**. Informe, nessa ordem, nome
+curto da cidade, latitude, longitude e fuso IANA. Use ponto decimal.
 
-One recurring alarm updates weather and Google Calendar every 600 seconds.
-Only valid provider DTOs are persisted. An 8-second timeout, bounded retries and
-independent error handling preserve the last valid weather when the provider
-fails. The private slide reads the DO only, shows stale status when appropriate,
-and renders an unavailable state when no data exists. No fictitious weather is
-presented as live data. The clock still uses the current render time.
+```dotenv
+OBG_KD_WEATHER_ENABLED=true
+OBG_KD_WEATHER_LOCATION="Recife,-8.05,-34.90,America/Recife"
+```
 
-The public `/` remains fixture-only and never calls Open-Meteo or the DO.
-Authenticated PNG responses are always private/no-store.
+No console da Azion, cole o valor sem aspas. O nome é apenas o rótulo:
+as coordenadas determinam a previsão. Latitude vai de −90 a 90, longitude
+de −180 a 180 e o nome aceita até 36 caracteres sem vírgulas. Sem valor,
+o padrão é `São Paulo,-23.55,-46.63,America/Sao_Paulo`.
+O fuso informado afeta a previsão, não altera o relógio geral nem a agenda.
 
-See [DO setup and diagnostics](PERSISTENCE.md).
+O alarme consulta o Open-Meteo a cada dez minutos para condições atuais
+e os próximos três dias. A mudança aparece após a próxima atualização válida.
+Em falha, o último resultado permanece marcado como desatualizado.
+`OBG_KD_WEATHER_ENABLED=false` interrompe as consultas. Para remover o slide
+inteiro, [desabilite `weather`](CONFIGURACAO.md). A demonstração usa dados fictícios.

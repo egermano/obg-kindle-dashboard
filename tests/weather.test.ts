@@ -1,9 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchWeather, WeatherProviderError } from "../packages/dashboard/src/providers/open-meteo.ts";
+import { fetchWeather, WeatherProviderError, weatherLocation } from "../packages/dashboard/src/providers/open-meteo.ts";
 import { describeWeatherCode } from "../packages/dashboard/src/domain/wmo.ts";
 
 const location = { latitude: -23.55, longitude: -46.63, timezone: "America/Sao_Paulo" };
+test("local configurado define coordenadas, cidade e fuso; rejeita locais incompletos", async () => {
+  assert.deepEqual(weatherLocation(), { ...location, city: "São Paulo" });
+  for (const text of ["Recife", "R,,0,UTC", "R,91,0,UTC", "R,0,-181,UTC", "R,0,0,invalido"])
+    assert.throws(() => weatherLocation(text), WeatherProviderError);
+  const weather = await fetchWeather(weatherLocation("Recife, -8.05, -34.9, America/Recife"), undefined, async input => {
+    const { searchParams } = new URL(String(input));
+    assert.equal(searchParams.get("latitude"), "-8.05");
+    assert.equal(searchParams.get("longitude"), "-34.9");
+    assert.equal(searchParams.get("timezone"), "America/Recife");
+    return Response.json(payload());
+  });
+  assert.equal(weather.city, "Recife");
+});
 function payload() {
   return {
     utc_offset_seconds: -10800,

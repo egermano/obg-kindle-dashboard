@@ -1,5 +1,6 @@
 import { getManifest, mock } from "@obg/dashboard";
 import { repository } from "../../../lib/repository";
+import { slideEnabled } from "../../../lib/slides";
 import { authorizeApi, dashboardId, privateHeaders } from "../../../lib/access";
 import { snapshot, applySnapshot } from "../../../lib/durable";
 import { log } from "../../../../durable/src/log.ts";
@@ -20,6 +21,8 @@ export async function GET(request: Request) {
     applySnapshot(data, state.status === "fulfilled" ? state.value : null);
     const manifest = { ...getManifest(servers, new Date(), data.agenda), mode: "live",
       degraded: hosts.status === "rejected" || state.status === "rejected" };
+    manifest.slides = manifest.slides.filter(slideEnabled());
+    if (!manifest.slides.length) throw new Error("No active slides");
     log("manifest.request.finished", { requestId, durationMs: Date.now() - started, count: manifest.slides.length, failed: manifest.degraded ? 1 : 0 });
     if (new URL(request.url).searchParams.get("format") === "tsv") {
       const text = [
