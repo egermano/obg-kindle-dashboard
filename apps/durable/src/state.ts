@@ -57,7 +57,7 @@ export class DashboardState {
       connection: { connected: !!tokens, needsAuthorization: needsAuthorization ?? false }, nextAlarm };
   }
   async startOAuth(browserSecret: string) {
-    const { clientId, redirectUri } = googleConfig(this.env);
+    const { clientId, redirectUri, workspaceDomain } = googleConfig(this.env);
     const state = randomSecret();
     const verifier = randomSecret();
     const nonce = randomSecret();
@@ -75,8 +75,9 @@ export class DashboardState {
     url.search = new URLSearchParams({
       client_id: clientId, redirect_uri: redirectUri, response_type: "code",
       scope: GOOGLE_SCOPES.join(" "), access_type: "offline", prompt: "consent select_account",
-      hd: "egermano.com", state, nonce, code_challenge: await digest(verifier), code_challenge_method: "S256",
+      state, nonce, code_challenge: await digest(verifier), code_challenge_method: "S256",
     }).toString();
+    if (workspaceDomain) url.searchParams.set("hd", workspaceDomain);
     return { url: url.toString() };
   }
   async completeOAuth(state: string, code: string, browserSecret: string, runId: string) {

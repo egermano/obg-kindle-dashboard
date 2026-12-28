@@ -1,69 +1,49 @@
-# Google Calendar
+# Google Agenda
 
-## Google Cloud setup
+Integração opcional. No **State**, configure
+`OBG_KD_GOOGLE_WORKSPACE_DOMAIN=empresa.com.br` para aceitar apenas contas
+verificadas desse domínio do Google Workspace, sem incluir subdomínios.
+Se a variável estiver vazia ou ausente, o painel não restringe por domínio:
+contas verificadas do Gmail e de outros domínios podem conectar, conforme
+o público configurado no Google. A chave Web continua obrigatória para
+iniciar a conexão. Se não quiser usar a integração, deixe os segredos em
+branco e [oculte `agenda`](CONFIGURACAO.md).
 
-1. In a Google Cloud project owned by your Workspace organization, enable
-   **Google Calendar API**.
-2. Configure Google Auth Platform branding and an **Internal** audience.
-3. Create an OAuth client of type **Web application**.
-4. Register the exact web callback:
-   `https://your-dashboard.example/api/oauth/google/callback`.
-   For local testing use `http://localhost:3000/api/oauth/google/callback`.
-5. Set the client ID/secret and that exact URI on the durable Function, along with
-   a base64-encoded random 32-byte encryption key. Keep the encryption key outside
-   the DO. Back it up securely; replacing it requires reconnecting Google.
-6. Set `OBG_KD_PUBLIC_ORIGIN` on Next.js to its exact origin, without a trailing
-   slash. Open `/settings/calendar`, validate the dashboard API key, and connect.
+## Configuração
 
-Never paste real credentials into issues, fixtures, chat or committed examples.
+1. Ative a API Google Calendar e configure a tela de consentimento.
+   Use público **Interno** para limitar à sua organização no Google, ou
+   **Externo** para contas pessoais e de outras organizações. No modo externo
+   de teste, adicione as contas autorizadas como usuários de teste.
+2. Crie um cliente OAuth do tipo aplicação Web. Cadastre o retorno exato
+   `https://painel.example/api/oauth/google/callback`, trocando a origem
+   pela da **Web**. Localmente use `http://localhost:3000/api/oauth/google/callback`.
+3. Configure no State `OBG_KD_GOOGLE_CLIENT_ID`, `OBG_KD_GOOGLE_CLIENT_SECRET`,
+   `OBG_KD_GOOGLE_REDIRECT_URI` e `OBG_KD_OAUTH_ENCRYPTION_KEY` (32 bytes
+   aleatórios em Base64). Guarde a chave fora do DO; a troca exige reconexão.
+4. Na Web, `OBG_KD_PUBLIC_ORIGIN` deve corresponder à origem do navegador.
+   Em `/settings/calendar`, informe a chave Web e conecte a conta.
 
-## Permissions and identity
+## Dados e segurança
 
-Requested scopes:
-- `openid email`
-- `https://www.googleapis.com/auth/calendar.events.readonly`
-- `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+O fluxo solicita `openid`, `email`, `https://www.googleapis.com/auth/calendar.events.readonly`
+e `https://www.googleapis.com/auth/calendar.calendarlist.readonly`.
+Inclui calendários legíveis, inclusive ocultos. Acesso apenas a livre/ocupado
+não permite ler eventos. Não há edição de compromissos.
 
-The calendar-list scope is necessary to discover all subscribed calendars rather
-than hardcoding one ID. Hidden calendars with reader-or-higher access are included.
-Calendars with only free/busy access are not readable event calendars and are not
-queried. OAuth does not grant access to arbitrary calendars in the domain.
+As operações de conexão e desconexão exigem a chave Web e a origem exata.
+O callback público usa estado de uso único, cookie HttpOnly e PKCE. O State
+valida assinatura, emissor, audiência, expiração, nonce e e-mail verificado.
+Com domínio configurado, exige que tanto `hd` quanto o domínio do e-mail
+correspondam ao valor configurado.
+Os tokens ficam criptografados no DO. O alarme renova o acesso e sincroniza
+os compromissos. Em caso de revogação, reconecte a conta. Aplicações externas
+em modo de teste podem exigir nova autorização após sete dias.
 
-Google's ID token is verified with `jose` against Google's JWKs, RS256, expected
-issuer/audience, expiration and nonce. The application requires both the exact
-Workspace claim `hd=egermano.com` and a verified email in that exact domain.
-The `hd` authorization URL parameter is a UI hint, **not** the access check.
+A restrição é aplicada ao conectar uma conta; não revoga autorizações
+existentes. Se mudar o domínio permitido, desconecte a conta atual e conecte
+novamente para aplicar a nova regra.
 
-Connecting requires the existing dashboard read/write API key and same-origin
-POST. A domain member without that key cannot overwrite the dashboard connection.
-OAuth is for connecting a data provider, not a replacement for dashboard API auth.
-
-The callback is the **sole public API exception**: Google cannot attach the API
-key. It only completes a previously authorized flow with expiring one-time state,
-PKCE S256, nonce and an HttpOnly SameSite=Lax browser cookie (Secure on HTTPS).
-It never returns OAuth credentials or private data.
-
-## Display and recovery
-
-Only today in `America/Sao_Paulo`, including multi-day events intersecting today.
-Recurrences are expanded, cancelled events excluded, and every source is paginated.
-Each event keeps calendar ID/name and its own ID; matching times across calendars
-are not deduplicated. Missing/private summaries display `Ocupado`.
-
-Six events per page at 800 × 600, all-day events first with a distinct label,
-chronological timed events, and per-event overlap counts. Overlap calculations
-span all pages; all-day and merely adjacent events do not count as overlaps.
-Titles/calendar labels have bounded display lengths to preserve readability.
-
-Partial calendar failure retains that calendar's current-day previous events,
-marked `[ANTERIOR]`,
-without concealing results from successful calendars. Failure of all calendars
-retains the last valid snapshot and marks it stale. Empty successful results are
-different from missing data or authorization failure.
-
-Refresh tokens and access tokens are encrypted in the DO, never returned to the
-browser. The scheduler renews access tokens before expiry. Revoked authorization
-requires reconnecting; temporary failures are retried on a later cycle.
-Disconnect removes local credentials/events immediately and attempts Google
-revocation. If Google is unavailable, the UI explicitly asks the user to revoke
-the app in their Google account; it does not falsely claim revocation succeeded.
+Não registre códigos, query strings do callback, participantes, eventos ou
+respostas do provedor. Para remover o acesso, desconecte no painel e confira
+as autorizações na conta Google.

@@ -5,6 +5,7 @@ export type Env = {
   OBG_KD_DASHBOARD_ID?: string;
   OBG_KD_GOOGLE_CLIENT_ID?: string;
   OBG_KD_GOOGLE_CLIENT_SECRET?: string;
+  OBG_KD_GOOGLE_WORKSPACE_DOMAIN?: string;
   OBG_KD_GOOGLE_REDIRECT_URI?: string;
   OBG_KD_OAUTH_ENCRYPTION_KEY?: string;
   OBG_KD_WEATHER_ENABLED?: string;

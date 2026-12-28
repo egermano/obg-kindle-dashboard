@@ -21,27 +21,30 @@ export function googleConfig(env: Env) {
   if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) {
     throw new OperationError("GOOGLE_REDIRECT_REQUIRES_HTTPS");
   }
-  return { clientId, clientSecret, redirectUri };
+  const workspaceDomain = env.OBG_KD_GOOGLE_WORKSPACE_DOMAIN?.trim().toLowerCase() || undefined;
+  return { clientId, clientSecret, redirectUri, workspaceDomain };
 }
-export function validateIdentity(payload: JWTPayload, nonce: string) {
-  if (payload.nonce !== nonce || payload.hd !== "egermano.com" || payload.email_verified !== true ||
-      typeof payload.email !== "string" || !/^[^@\s]+@egermano\.com$/i.test(payload.email) ||
+export function validateIdentity(payload: JWTPayload, nonce: string, workspaceDomain?: string) {
+  const emailDomain = typeof payload.email === "string" && /^[^@\s]+@[^@\s]+$/.test(payload.email)
+    ? payload.email.split("@")[1].toLowerCase() : undefined;
+  if (payload.nonce !== nonce || payload.email_verified !== true || !emailDomain ||
+      (workspaceDomain && (payload.hd !== workspaceDomain || emailDomain !== workspaceDomain)) ||
       typeof payload.sub !== "string" || !payload.sub) {
     throw new OperationError("GOOGLE_DOMAIN_OR_IDENTITY_REJECTED", 403);
   }
   return payload.sub;
 }
-export async function verifyIdentity(token: string, clientId: string, nonce: string) {
+export async function verifyIdentity(token: string, clientId: string, nonce: string, workspaceDomain?: string) {
   const { payload } = await jwtVerify(token, jwks, {
     algorithms: ["RS256"], issuer: ["https://accounts.google.com", "accounts.google.com"],
-    audience: clientId, requiredClaims: ["exp", "iat", "sub", "nonce", "email", "email_verified", "hd"],
+    audience: clientId, requiredClaims: ["exp", "iat", "sub", "nonce", "email", "email_verified"],
     maxTokenAge: "10 minutes",
   });
   if (payload.azp !== undefined && payload.azp !== clientId) throw new OperationError("GOOGLE_AUDIENCE_REJECTED", 403);
-  return validateIdentity(payload, nonce);
+  return validateIdentity(payload, nonce, workspaceDomain);
 }
 export async function exchangeCode(env: Env, code: string, verifier: string, nonce: string, runId: string): Promise<TokenSet> {
-  const { clientId, clientSecret, redirectUri } = googleConfig(env);
+  const { clientId, clientSecret, redirectUri, workspaceDomain } = googleConfig(env);
   const body = await jsonResponse(await providerRequest("https://oauth2.googleapis.com/token", {
     method: "POST", body: new URLSearchParams({
       client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri,
@@ -53,7 +56,7 @@ export async function exchangeCode(env: Env, code: string, verifier: string, non
       typeof body.expires_in !== "number" || body.expires_in <= 0) throw new OperationError("GOOGLE_INCOMPLETE_AUTHORIZATION", 403);
   const granted = typeof body.scope === "string" ? body.scope.split(" ") : [];
   if (!GOOGLE_SCOPES.slice(2).every((scope) => granted.includes(scope))) throw new OperationError("GOOGLE_REQUIRED_SCOPES_MISSING", 403);
-  const subject = await verifyIdentity(body.id_token, clientId, nonce);
+  const subject = await verifyIdentity(body.id_token, clientId, nonce, workspaceDomain);
   return { subject, accessToken: body.access_token, refreshToken: body.refresh_token, expiresAt: Date.now() + body.expires_in * 1000 };
 }
 export async function refreshToken(env: Env, previous: TokenSet, runId: string): Promise<TokenSet> {

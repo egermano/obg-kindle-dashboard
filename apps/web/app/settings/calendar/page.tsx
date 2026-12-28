@@ -59,7 +59,7 @@ export default function CalendarSettings() {
     <section className="calendar-connect">
       <div><p className="eyebrow">01 / GOOGLE CALENDAR</p><h1>Seu dia.<br />Todas as agendas.</h1>
         <p className="intro">Compromissos de hoje, com origem identificada e sobreposições visíveis. Sincronização automática a cada 10 minutos.</p>
-        <div className="calendar-domain">ACESSO RESTRITO <strong>@egermano.com</strong></div>
+        <div className="calendar-domain">ACESSO À AGENDA <strong>CONTA GOOGLE VERIFICADA</strong></div>
       </div>
       <section className="calendar-card" aria-label="Conectar agenda">
         <p className="section-label">CONEXÃO PRIVADA / SOMENTE LEITURA</p>
